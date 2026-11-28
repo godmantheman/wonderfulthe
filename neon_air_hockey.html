@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>네온 에어 하키: 사이버 스매시 (Neon Air Hockey)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060612;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    touch-action: none;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 25%, #121030 0%, #060612 75%);
+  }
+  .app-wrap {
+    width: 100%; max-width: 460px; height: 100%; max-height: 820px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 8px 10px 10px;
+    position: relative;
+  }
+  .hud-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 10px;
+    background: rgba(16, 15, 36, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+    z-index: 5;
+  }
+  .hud-box { display: flex; flex-direction: column; }
+  .hud-label { font-size: 10px; color: #8b9bb4; font-weight: 700; letter-spacing: 0.5px; }
+  .hud-val { font-size: 15px; font-weight: 900; color: #fff; }
+  .hud-val.cyan { color: #00f0ff; }
+  .hud-val.pink { color: #ff007b; }
+  .hud-val.gold { color: #ffbe0b; }
+  .hud-btns { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
+  }
+  .icon-btn:hover { background: rgba(0, 240, 255, 0.2); border-color: #00f0ff; }
+  .canvas-box {
+    position: relative; width: 100%; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin: 6px 0;
+  }
+  canvas {
+    border-radius: 16px;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.18), inset 0 0 20px rgba(0, 0, 0, 0.7);
+    border: 2px solid rgba(0, 240, 255, 0.35);
+    background: #090a1a;
+    max-width: 100%; max-height: 100%;
+    touch-action: none;
+  }
+  .hud-bottom {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    z-index: 5;
+  }
+  .status-pills {
+    display: flex; gap: 6px; flex-wrap: wrap; flex: 1;
+  }
+  .pill {
+    font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
+    color: #cbd5e1;
+  }
+  .pill.active-cyan { background: rgba(0,240,255,0.18); border-color: #00f0ff; color: #00f0ff; }
+  .pill.active-gold { background: rgba(255,190,11,0.18); border-color: #ffbe0b; color: #ffbe0b; }
+  .pill.active-pink { background: rgba(255,0,123,0.18); border-color: #ff007b; color: #ff007b; }
+  .dash-btn {
+    background: linear-gradient(135deg, #00f0ff, #0077ff);
+    color: #060612; border: none; border-radius: 10px;
+    padding: 8px 14px; font-size: 12px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+    transition: transform 0.1s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .dash-btn:active { transform: scale(0.95); }
+  .dash-btn.cooling {
+    background: rgba(255,255,255,0.12); color: #8b9bb4; box-shadow: none;
+  }
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(6, 6, 18, 0.86);
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; border-radius: 16px; z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+  .ov-badge {
+    font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    color: #00f0ff; background: rgba(0, 240, 255, 0.14);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;
+  }
+  .ov-title {
+    font-size: 26px; font-weight: 900; line-height: 1.2; margin-bottom: 10px;
+    background: linear-gradient(135deg, #00f0ff, #ffbe0b, #ff007b);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .ov-desc {
+    font-size: 13px; color: #cbd5e1; line-height: 1.6; max-width: 320px; margin-bottom: 18px;
+  }
+  .ov-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 280px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 10px;
+  }
+  .stat-card .k { font-size: 11px; color: #8b9bb4; }
+  .stat-card .v { font-size: 18px; font-weight: 900; color: #fff; margin-top: 2px; }
+  .primary-btn {
+    background: linear-gradient(135deg, #00f0ff, #ff007b);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 13px 28px; font-size: 16px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+    transition: transform 0.15s;
+  }
+  .primary-btn:hover { transform: scale(1.04); }
+  .controls-hint {
+    margin-top: 14px; font-size: 11px; color: #8b9bb4; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <div class="hud-top">
+    <div class="hud-box">
+      <span class="hud-label">STAGE</span>
+      <span class="hud-val cyan" id="hudStage">1 · GATEKEEPER</span>
+    </div>
+    <div class="hud-box" style="text-align:center;">
+      <span class="hud-label">SCORE (FIRST TO 3)</span>
+      <span class="hud-val" id="hudMatchScore"><span style="color:#00f0ff">0</span> : <span style="color:#ff007b">0</span></span>
+    </div>
+    <div class="hud-box" style="text-align:right;">
+      <span class="hud-label">TOTAL PTS</span>
+      <span class="hud-val gold" id="hudPoints">0</span>
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn" id="btnSound" title="사운드 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="rink" width="420" height="680"></canvas>
+
+    <!-- Start / Stage Clear / Game Over Overlay -->
+    <div class="overlay" id="overlay">
+      <div class="ov-badge" id="ovBadge">DAY 12 · CYBER ARENA</div>
+      <div class="ov-title" id="ovTitle">네온 에어 하키:<br>사이버 스매시</div>
+      <div class="ov-desc" id="ovDesc">
+        초고속 네온 퍽을 쳐서 사이버 보스들을 격파하세요!<br>
+        중앙 파워업을 맞히면 멀티 퍽·거대 패들·골 실드가 발동합니다.
+      </div>
+      <div class="ov-stats">
+        <div class="stat-card">
+          <div class="k">최고 점수</div>
+          <div class="v" id="ovBestScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">최고 스테이지</div>
+          <div class="v" id="ovBestStage">1</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="btnStart">아레나 입장 ▶</button>
+      <div class="controls-hint">
+        📱 터치/마우스 드래그로 스트라이커 이동 · 버튼으로 파워 스매시<br>
+        💻 WASD / 방향키 이동 · Space 파워 스매시 (초고속 돌진)
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="status-pills" id="statusPills">
+      <span class="pill" id="pillBest">🏆 BEST 0</span>
+    </div>
+    <button class="dash-btn" id="btnSmash">⚡ 스매시 (Space)</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('rink');
+  const ctx = canvas.getContext('2d');
+  const W = 420, H = 680;
+  const GOAL_W = 148;
+  const GOAL_L = (W - GOAL_W) / 2;
+  const GOAL_R = (W + GOAL_W) / 2;
+
+  // DOM
+  const hudStage = document.getElementById('hudStage');
+  const hudMatchScore = document.getElementById('hudMatchScore');
+  const hudPoints = document.getElementById('hudPoints');
+  const overlay = document.getElementById('overlay');
+  const ovBadge = document.getElementById('ovBadge');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const ovBestScore = document.getElementById('ovBestScore');
+  const ovBestStage = document.getElementById('ovBestStage');
+  const btnStart = document.getElementById('btnStart');
+  const btnSound = document.getElementById('btnSound');
+  const btnSmash = document.getElementById('btnSmash');
+  const statusPills = document.getElementById('statusPills');
+
+  // Persistence
+  const STORAGE_KEY = 'neon_air_hockey_best_v1';
+  let bestData = { score: 0, stage: 1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) bestData = { score: saved.score || 0, stage: saved.stage || 1 };
+  } catch (e) {}
+  function saveBest() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bestData)); } catch (e) {}
+  }
+
+  // Web Audio
+  let audioCtx = null;
+  let muted = false;
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur, type = 'sine', vol = 0.14, slideTo = null) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur);
+  }
+  function sfxWall() { playTone(320, 0.06, 'triangle', 0.1, 180); }
+  function sfxHit(power) {
+    const f = Math.min(880, 220 + power * 28);
+    playTone(f, 0.09, power > 13 ? 'sawtooth' : 'square', 0.13, f * 0.55);
+  }
+  function sfxSmash() { playTone(520, 0.16, 'sawtooth', 0.16, 140); }
+  function sfxPowerup() {
+    playTone(523, 0.08, 'sine', 0.13);
+    setTimeout(() => playTone(659, 0.08, 'sine', 0.13), 55);
+    setTimeout(() => playTone(784, 0.14, 'sine', 0.15), 110);
+  }
+  function sfxGoal(isPlayer) {
+    if (isPlayer) {
+      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.16), i * 70));
+    } else {
+      [340, 260, 180].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'sawtooth', 0.15), i * 90));
+    }
+  }
+  btnSound.onclick = () => {
+    muted = !muted;
+    btnSound.textContent = muted ? '🔇' : '🔊';
+  };
+
+  // Boss definitions
+  const BOSSES = [
+    { name: 'GATEKEEPER', color: '#ff007b', speed: 4.4, radius: 26, trait: 'none', desc: '기본 방어 프로토콜. 정면 승부를 즐깁니다.' },
+    { name: 'CRYO-SENTINEL', color: '#38bdf8', speed: 5.2, radius: 27, trait: 'cryo', desc: '중앙에 빙결 지대를 생성해 퍽을 감속시킵니다.' },
+    { name: 'TWIN-PHANTOM', color: '#c084fc', speed: 5.8, radius: 25, trait: 'twin', desc: '홀로그램 수비 드론이 골문 앞을 좌우로 순찰합니다.' },
+    { name: 'GRAVITY-CORE', color: '#fbbf24', speed: 6.3, radius: 28, trait: 'gravity', desc: '중앙 중력장이 주기적으로 퍽의 궤적을 휘게 만듭니다.' },
+    { name: 'OVERLORD-X', color: '#ff2a55', speed: 7.1, radius: 30, trait: 'overlord', desc: '초고속 스매시와 홀로그램 수비를 겸비한 최종 보스!' }
+  ];
+
+  function getBossForStage(st) {
+    const idx = Math.min(st - 1, BOSSES.length - 1);
+    const base = BOSSES[idx];
+    const extra = Math.max(0, st - BOSSES.length);
+    return {
+      ...base,
+      name: extra > 0 ? `${base.name} +${extra}` : base.name,
+      speed: base.speed + extra * 0.65
+    };
+  }
+
+  // Game State
+  let state = 'menu'; // menu | playing | goalPause | stageClear | gameOver
+  let stage = 1;
+  let totalPoints = 0;
+  let playerGoals = 0;
+  let bossGoals = 0;
+  let goalPauseTimer = 0;
+  let shake = 0;
+  let rallyCount = 0;
+
+  const player = { x: W / 2, y: H - 90, vx: 0, vy: 0, r: 27, baseR: 27, smashCd: 0, smashTimer: 0 };
+  const boss = { x: W / 2, y: 90, vx: 0, vy: 0, r: 26, color: '#ff007b', speed: 4.5, trait: 'none', freezeTimer: 0 };
+  const decoy = { active: false, x: W / 2, y: 155, r: 16, dir: 1 };
+
+  let pucks = [];
+  let powerups = [];
+  let powerupSpawnTimer = 5.0;
+  let playerShield = 0; // blocks 1 goal if > 0
+  let giantTimer = 0;
+  let gravityPulse = 0;
+  let particles = [];
+  let floatTexts = [];
+
+  // Input state
+  const keys = {};
+  let pointerActive = false;
+  let pointerTarget = { x: W / 2, y: H - 90 };
+
+  function spawnPuck(towardsPlayer = true) {
+    const angle = (Math.random() - 0.5) * 0.9 + (towardsPlayer ? Math.PI / 2 : -Math.PI / 2);
+    const spd = 4.5;
+    pucks.push({
+      x: W / 2 + (Math.random() - 0.5) * 30,
+      y: H / 2 + (towardsPlayer ? 30 : -30),
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      r: 15,
+      trail: [],
+      hyper: false
+    });
+  }
+
+  function addParticles(x, y, color, count = 14, speed = 5) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, color, r: 2 + Math.random() * 3 });
+    }
+  }
+  function addFloatText(x, y, text, color = '#fff') {
+    floatTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function setupStage(st) {
+    stage = st;
+    const b = getBossForStage(st);
+    boss.x = W / 2; boss.y = 90; boss.vx = 0; boss.vy = 0;
+    boss.r = b.radius; boss.color = b.color; boss.speed = b.speed; boss.trait = b.trait; boss.freezeTimer = 0;
+    decoy.active = (b.trait === 'twin' || b.trait === 'overlord');
+    decoy.x = W / 2; decoy.y = 148; decoy.dir = 1;
+
+    player.x = W / 2; player.y = H - 90; player.vx = 0; player.vy = 0;
+    player.r = player.baseR; player.smashCd = 0; player.smashTimer = 0;
+    playerGoals = 0; bossGoals = 0;
+    playerShield = 0; giantTimer = 0;
+    powerups = []; powerupSpawnTimer = 4.5;
+    pucks = [];
+    rallyCount = 0;
+    spawnPuck(true);
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const b = getBossForStage(stage);
+    hudStage.textContent = `${stage} · ${b.name}`;
+    hudMatchScore.innerHTML = `<span style="color:#00f0ff">${playerGoals}</span> : <span style="color:#ff007b">${bossGoals}</span>`;
+    hudPoints.textContent = totalPoints.toLocaleString();
+    ovBestScore.textContent = bestData.score.toLocaleString();
+    ovBestStage.textContent = bestData.stage;
+
+    const pills = [`<span class="pill">🏆 BEST ${bestData.score.toLocaleString()}</span>`];
+    if (playerShield > 0) pills.push(`<span class="pill active-cyan">🛡️ 골 실드</span>`);
+    if (giantTimer > 0) pills.push(`<span class="pill active-gold">🔥 거대 패들 ${Math.ceil(giantTimer)}s</span>`);
+    if (boss.freezeTimer > 0) pills.push(`<span class="pill active-cyan">❄️ 빙결 ${Math.ceil(boss.freezeTimer)}s</span>`);
+    if (pucks.length > 1) pills.push(`<span class="pill active-pink">⚡ 멀티 퍽 x${pucks.length}</span>`);
+    statusPills.innerHTML = pills.join('');
+
+    if (player.smashCd > 0) {
+      btnSmash.classList.add('cooling');
+      btnSmash.textContent = `⚡ ${player.smashCd.toFixed(1)}s`;
+    } else {
+      btnSmash.classList.remove('cooling');
+      btnSmash.textContent = `⚡ 스매시 (Space)`;
+    }
+  }
+
+  function triggerSmash() {
+    if (state !== 'playing' || player.smashCd > 0) return;
+    initAudio();
+    player.smashCd = 1.8;
+    player.smashTimer = 0.22;
+    sfxSmash();
+    // Dash towards nearest puck in or near player's half, or forward
+    let tx = player.x, ty = Math.max(H / 2 + player.r + 4, player.y - 95);
+    if (pucks.length > 0) {
+      let nearest = pucks[0];
+      for (const p of pucks) if (p.y > nearest.y) nearest = p;
+      const dx = nearest.x - player.x;
+      const dy = Math.min(-20, nearest.y - player.y);
+      const d = Math.hypot(dx, dy) || 1;
+      tx = player.x + (dx / d) * 85;
+      ty = Math.max(H / 2 + player.r + 2, player.y + (dy / d) * 85);
+    }
+    player.vx = (tx - player.x) * 0.35;
+    player.vy = (ty - player.y) * 0.35;
+    addParticles(player.x, player.y, '#00f0ff', 16, 6);
+    addFloatText(player.x, player.y - 24, 'HYPER DASH!', '#00f0ff');
+  }
+
+  // Pointer Events
+  function canvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width) * W,
+      y: ((clientY - rect.top) / rect.height) * H
+    };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    initAudio();
+    if (state !== 'playing') return;
+    pointerActive = true;
+    const pt = canvasCoords(e);
+    pointerTarget.x = pt.x;
+    pointerTarget.y = Math.max(H / 2 + player.r, pt.y);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!pointerActive || state !== 'playing') return;
+    const pt = canvasCoords(e);
+    pointerTarget.x = pt.x;
+    pointerTarget.y = Math.max(H / 2 + player.r, pt.y);
+  });
+  window.addEventListener('pointerup', () => { pointerActive = false; });
+
+  // Keyboard Events
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state === 'playing') triggerSmash();
+      else if (!overlay.classList.contains('hidden')) btnStart.click();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  btnSmash.onclick = triggerSmash;
+
+  btnStart.onclick = () => {
+    initAudio();
+    overlay.classList.add('hidden');
+    if (state === 'stageClear') {
+      setupStage(stage + 1);
+    } else {
+      totalPoints = 0;
+      setupStage(1);
+    }
+    state = 'playing';
+  };
+
+  function showOverlay(mode) {
+    overlay.classList.remove('hidden');
+    if (mode === 'stageClear') {
+      const nextB = getBossForStage(stage + 1);
+      ovBadge.textContent = `STAGE ${stage} CLEARED!`;
+      ovTitle.innerHTML = `보스 격파 성공! 🎉`;
+      ovDesc.innerHTML = `다음 상대: <b style="color:${nextB.color}">${nextB.name}</b><br>${nextB.desc}`;
+      btnStart.textContent = `STAGE ${stage + 1} 도전 ▶`;
+    } else if (mode === 'gameOver') {
+      ovBadge.textContent = `MATCH OVER`;
+      ovTitle.innerHTML = `아레나 패배 💥`;
+      ovDesc.innerHTML = `최종 점수 <b>${totalPoints.toLocaleString()}점</b> (Stage ${stage})<br>다시 도전해 최고 기록을 경신하세요!`;
+      btnStart.textContent = `다시 도전 ↺`;
+    }
+    ovBestScore.textContent = bestData.score.toLocaleString();
+    ovBestStage.textContent = bestData.stage;
+  }
+
+  function collideCircle(c1, c2, restitution = 1.05) {
+    const dx = c2.x - c1.x;
+    const dy = c2.y - c1.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = c1.r + c2.r;
+    if (dist < minDist && dist > 0.0001) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const overlap = minDist - dist;
+      c2.x += nx * overlap;
+      c2.y += ny * overlap;
+
+      const rvx = c2.vx - c1.vx;
+      const rvy = c2.vy - c1.vy;
+      const velAlongNormal = rvx * nx + rvy * ny;
+      if (velAlongNormal < 0) {
+        const j = -(1 + restitution) * velAlongNormal;
+        c2.vx += j * nx;
+        c2.vy += j * ny;
+      }
+      // Transfer striker momentum
+      c2.vx += c1.vx * 0.45;
+      c2.vy += c1.vy * 0.45;
+
+      // Clamp max puck speed
+      const spd = Math.hypot(c2.vx, c2.vy);
+      if (spd > 19) {
+        c2.vx = (c2.vx / spd) * 19;
+        c2.vy = (c2.vy / spd) * 19;
+      } else if (spd < 3.5) {
+        c2.vx = nx * 4.5;
+        c2.vy = ny * 4.5;
+      }
+      return spd;
+    }
+    return 0;
+  }
+
+  function spawnPowerup() {
+    const types = [
+      { id: 'multi', icon: '⚡', color: '#ff007b', label: 'MULTI PUCK!' },
+      { id: 'shield', icon: '🛡️', color: '#00f0ff', label: 'GOAL SHIELD!' },
+      { id: 'giant', icon: '🔥', color: '#ffbe0b', label: 'GIANT PADDLE!' },
+      { id: 'freeze', icon: '❄️', color: '#38bdf8', label: 'CRYO FREEZE!' }
+    ];
+    const t = types[Math.floor(Math.random() * types.length)];
+    powerups.push({
+      x: 70 + Math.random() * (W - 140),
+      y: H / 2 + (Math.random() - 0.5) * 110,
+      r: 18,
+      ...t,
+      pulse: 0
+    });
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastTime) / 1000);
+    lastTime = now;
+
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    // Particles & floatTexts always update
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt * 2.2;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 35 * dt; f.life -= dt * 1.4;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+
+    if (state === 'goalPause') {
+      goalPauseTimer -= dt;
+      if (goalPauseTimer <= 0) {
+        if (playerGoals >= 3) {
+          state = 'stageClear';
+          totalPoints += 300 * stage;
+          if (totalPoints > bestData.score) bestData.score = totalPoints;
+          if (stage + 1 > bestData.stage) bestData.stage = stage + 1;
+          saveBest();
+          updateHUD();
+          showOverlay('stageClear');
+        } else if (bossGoals >= 3) {
+          state = 'gameOver';
+          if (totalPoints > bestData.score) bestData.score = totalPoints;
+          saveBest();
+          updateHUD();
+          showOverlay('gameOver');
+        } else {
+          state = 'playing';
+          pucks = [];
+          spawnPuck(true);
+        }
+      }
+      return;
+    }
+
+    if (state !== 'playing') return;
+
+    // Timers
+    if (player.smashCd > 0) player.smashCd = Math.max(0, player.smashCd - dt);
+    if (player.smashTimer > 0) player.smashTimer = Math.max(0, player.smashTimer - dt);
+    if (giantTimer > 0) {
+      giantTimer = Math.max(0, giantTimer - dt);
+      player.r = giantTimer > 0 ? player.baseR * 1.4 : player.baseR;
+    }
+    if (boss.freezeTimer > 0) boss.freezeTimer = Math.max(0, boss.freezeTimer - dt);
+
+    // Powerup spawning
+    powerupSpawnTimer -= dt;
+    if (powerupSpawnTimer <= 0 && powerups.length < 2) {
+      spawnPowerup();
+      powerupSpawnTimer = 6.5;
+    }
+    powerups.forEach(pu => { pu.pulse += dt * 4; });
+
+    // Player movement
+    const prevPx = player.x, prevPy = player.y;
+    if (player.smashTimer > 0) {
+      player.x += player.vx;
+      player.y += player.vy;
+    } else if (pointerActive) {
+      player.x += (pointerTarget.x - player.x) * 0.45;
+      player.y += (pointerTarget.y - player.y) * 0.45;
+    } else {
+      let kx = 0, ky = 0;
+      if (keys['ArrowLeft'] || keys['KeyA']) kx -= 1;
+      if (keys['ArrowRight'] || keys['KeyD']) kx += 1;
+      if (keys['ArrowUp'] || keys['KeyW']) ky -= 1;
+      if (keys['ArrowDown'] || keys['KeyS']) ky += 1;
+      if (kx !== 0 || ky !== 0) {
+        const kl = Math.hypot(kx, ky);
+        const kSpd = 8.5;
+        player.x += (kx / kl) * kSpd;
+        player.y += (ky / kl) * kSpd;
+      }
+    }
+    // Clamp player to bottom half
+    player.x = Math.max(player.r + 6, Math.min(W - player.r - 6, player.x));
+    player.y = Math.max(H / 2 + player.r + 2, Math.min(H - player.r - 8, player.y));
+    player.vx = player.x - prevPx;
+    player.vy = player.y - prevPy;
+
+    // Boss AI movement
+    const prevBx = boss.x, prevBy = boss.y;
+    const bSpd = boss.speed * (boss.freezeTimer > 0 ? 0.45 : 1.0);
+    let targetPuck = pucks[0];
+    for (const p of pucks) {
+      if (p.y < (targetPuck ? targetPuck.y : H)) targetPuck = p;
+    }
+    let bTx = W / 2, bTy = 78;
+    if (targetPuck) {
+      if (targetPuck.y < H * 0.56) {
+        bTx = targetPuck.x;
+        bTy = Math.min(H / 2 - boss.r - 12, Math.max(boss.r + 12, targetPuck.y - 10));
+      } else {
+        bTx = W / 2 + (targetPuck.x - W / 2) * 0.45;
+        bTy = 72;
+      }
+    }
+    const bdx = bTx - boss.x;
+    const bdy = bTy - boss.y;
+    const bd = Math.hypot(bdx, bdy);
+    if (bd > 1) {
+      const step = Math.min(bd, bSpd);
+      boss.x += (bdx / bd) * step;
+      boss.y += (bdy / bd) * step;
+    }
+    boss.x = Math.max(boss.r + 8, Math.min(W - boss.r - 8, boss.x));
+    boss.y = Math.max(boss.r + 10, Math.min(H / 2 - boss.r - 4, boss.y));
+    boss.vx = boss.x - prevBx;
+    boss.vy = boss.y - prevBy;
+
+    // Decoy patrol
+    if (decoy.active) {
+      decoy.x += decoy.dir * 2.6;
+      if (decoy.x > GOAL_R + 20) decoy.dir = -1;
+      if (decoy.x < GOAL_L - 20) decoy.dir = 1;
+    }
+
+    // Gravity pulse
+    if (boss.trait === 'gravity' || boss.trait === 'overlord') {
+      gravityPulse += dt * 2.2;
+    }
+
+    // Puck physics (6 substeps)
+    const SUB = 6;
+    for (let pi = pucks.length - 1; pi >= 0; pi--) {
+      const p = pucks[pi];
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > 10) p.trail.shift();
+
+      for (let s = 0; s < SUB; s++) {
+        p.x += p.vx / SUB;
+        p.y += p.vy / SUB;
+
+        // Gravity core effect near center
+        if (boss.trait === 'gravity' || boss.trait === 'overlord') {
+          const gdx = W / 2 - p.x;
+          const gdy = H / 2 - p.y;
+          const gd = Math.hypot(gdx, gdy);
+          if (gd < 110 && gd > 10) {
+            const pull = Math.sin(gravityPulse) * 0.045;
+            p.vx += (gdx / gd) * pull;
+            p.vy += (gdy / gd) * pull;
+          }
+        }
+        // Cryo zone slow
+        if (boss.trait === 'cryo' && Math.abs(p.y - H / 2) < 42) {
+          p.vx *= 0.996;
+          p.vy *= 0.996;
+        }
+
+        // Side walls
+        if (p.x - p.r < 6) {
+          p.x = 6 + p.r; p.vx = Math.abs(p.vx); sfxWall();
+          addParticles(p.x, p.y, '#00f0ff', 5, 3);
+        } else if (p.x + p.r > W - 6) {
+          p.x = W - 6 - p.r; p.vx = -Math.abs(p.vx); sfxWall();
+          addParticles(p.x, p.y, '#00f0ff', 5, 3);
+        }
+
+        // Top wall & Goal
+        if (p.y - p.r < 6) {
+          if (p.x > GOAL_L && p.x < GOAL_R) {
+            if (p.y < -p.r) {
+              // Player scored!
+              playerGoals++;
+              totalPoints += 100 + rallyCount * 10;
+              if (totalPoints > bestData.score) bestData.score = totalPoints;
+              saveBest();
+              sfxGoal(true);
+              shake = 14;
+              addParticles(p.x, 12, '#00f0ff', 30, 8);
+              addFloatText(W / 2, H / 2 - 40, 'GOAL!! +100', '#00f0ff');
+              pucks.splice(pi, 1);
+              if (pucks.length === 0) {
+                state = 'goalPause';
+                goalPauseTimer = 1.1;
+              }
+              updateHUD();
+              break;
+            }
+          } else {
+            p.y = 6 + p.r; p.vy = Math.abs(p.vy); sfxWall();
+          }
+        }
+
+        // Bottom wall & Goal
+        if (p.y + p.r > H - 6) {
+          if (p.x > GOAL_L && p.x < GOAL_R) {
+            if (playerShield > 0) {
+              playerShield--;
+              p.y = H - 10 - p.r;
+              p.vy = -Math.abs(p.vy) * 1.1;
+              sfxSmash();
+              addParticles(p.x, H - 10, '#00f0ff', 18, 6);
+              addFloatText(p.x, H - 40, 'SHIELD BLOCK!', '#00f0ff');
+              updateHUD();
+            } else if (p.y > H + p.r) {
+              // Boss scored!
+              bossGoals++;
+              sfxGoal(false);
+              shake = 14;
+              addParticles(p.x, H - 12, '#ff007b', 30, 8);
+              addFloatText(W / 2, H / 2 + 40, 'ENEMY GOAL!', '#ff007b');
+              pucks.splice(pi, 1);
+              if (pucks.length === 0) {
+                state = 'goalPause';
+                goalPauseTimer = 1.1;
+              }
+              updateHUD();
+              break;
+            }
+          } else {
+            p.y = H - 6 - p.r; p.vy = -Math.abs(p.vy); sfxWall();
+          }
+        }
+
+        // Collisions with Player & Boss & Decoy
+        const hitP = collideCircle(player, p, player.smashTimer > 0 ? 1.25 : 1.06);
+        if (hitP > 0) {
+          rallyCount++;
+          totalPoints += 10;
+          p.hyper = hitP > 13.5 || player.smashTimer > 0;
+          sfxHit(hitP);
+          shake = Math.min(10, hitP * 0.5);
+          addParticles(p.x, p.y, p.hyper ? '#ffbe0b' : '#00f0ff', p.hyper ? 14 : 7, 5);
+          if (p.hyper) addFloatText(p.x, p.y - 16, 'HYPER SMASH!', '#ffbe0b');
+        }
+        const hitB = collideCircle(boss, p, 1.05);
+        if (hitB > 0) {
+          p.hyper = hitB > 13.5;
+          sfxHit(hitB);
+          addParticles(p.x, p.y, boss.color, 7, 4);
+        }
+        if (decoy.active) {
+          const hitD = collideCircle({ x: decoy.x, y: decoy.y, vx: decoy.dir * 2.6, vy: 0, r: decoy.r }, p, 1.0);
+          if (hitD > 0) { sfxWall(); addParticles(p.x, p.y, '#c084fc', 6, 3); }
+        }
+      }
+
+      // Powerup pickup
+      for (let ui = powerups.length - 1; ui >= 0; ui--) {
+        const pu = powerups[ui];
+        if (Math.hypot(p.x - pu.x, p.y - pu.y) < p.r + pu.r) {
+          sfxPowerup();
+          addParticles(pu.x, pu.y, pu.color, 20, 6);
+          addFloatText(pu.x, pu.y, pu.label, pu.color);
+          if (pu.id === 'multi' && pucks.length < 3) {
+            spawnPuck(false);
+          } else if (pu.id === 'shield') {
+            playerShield = Math.min(2, playerShield + 1);
+          } else if (pu.id === 'giant') {
+            giantTimer = 8.0;
+            player.r = player.baseR * 1.4;
+          } else if (pu.id === 'freeze') {
+            boss.freezeTimer = 6.0;
+          }
+          powerups.splice(ui, 1);
+          updateHUD();
+        }
+      }
+
+      // Friction
+      p.vx *= 0.997;
+      p.vy *= 0.997;
+    }
+
+    updateHUD();
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+
+    // Arena Background
+    ctx.fillStyle = '#090a1a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle Grid
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 35; x < W; x += 35) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 34; y < H; y += 34) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Boss special arena effects
+    if (boss.trait === 'cryo') {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.fillRect(6, H / 2 - 40, W - 12, 80);
+    }
+    if (boss.trait === 'gravity' || boss.trait === 'overlord') {
+      const r = 60 + Math.sin(gravityPulse) * 18;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Center line & circle
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(6, H / 2); ctx.lineTo(W - 6, H / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, 56, 0, Math.PI * 2); ctx.stroke();
+
+    // Goal Creases
+    ctx.strokeStyle = 'rgba(255, 0, 123, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(W / 2, 6, GOAL_W / 2, 0, Math.PI); ctx.stroke();
+    ctx.fillStyle = '#ff007b';
+    ctx.fillRect(GOAL_L, 0, GOAL_W, 6);
+
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+    ctx.beginPath(); ctx.arc(W / 2, H - 6, GOAL_W / 2, Math.PI, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(GOAL_L, H - 6, GOAL_W, 6);
+
+    // Player Goal Shield
+    if (playerShield > 0) {
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 5;
+      ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(GOAL_L, H - 14); ctx.lineTo(GOAL_R, H - 14); ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // Powerups
+    for (const pu of powerups) {
+      const rad = pu.r + Math.sin(pu.pulse) * 2.5;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = pu.color;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = pu.color; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(pu.x, pu.y, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.font = '16px sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(pu.icon, pu.x, pu.y + 1);
+    }
+
+    // Decoy
+    if (decoy.active) {
+      ctx.strokeStyle = '#c084fc';
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(decoy.x, decoy.y, decoy.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Boss Striker
+    ctx.shadowColor = boss.freezeTimer > 0 ? '#38bdf8' : boss.color;
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = 'rgba(15, 12, 30, 0.95)';
+    ctx.strokeStyle = boss.freezeTimer > 0 ? '#38bdf8' : boss.color;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(boss.x, boss.y, boss.r * 0.45, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Player Striker
+    const pCol = player.smashTimer > 0 ? '#ffbe0b' : '#00f0ff';
+    ctx.shadowColor = pCol;
+    ctx.shadowBlur = player.smashTimer > 0 ? 26 : 16;
+    ctx.fillStyle = 'rgba(10, 20, 40, 0.95)';
+    ctx.strokeStyle = pCol;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(player.x, player.y, player.r * 0.45, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Pucks
+    for (const p of pucks) {
+      for (let i = 0; i < p.trail.length; i++) {
+        const t = p.trail[i];
+        const alpha = (i / p.trail.length) * 0.35;
+        ctx.fillStyle = p.hyper ? `rgba(255, 190, 11, ${alpha})` : `rgba(0, 240, 255, ${alpha})`;
+        ctx.beginPath(); ctx.arc(t.x, t.y, p.r * (0.4 + 0.5 * i / p.trail.length), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowColor = p.hyper ? '#ffbe0b' : '#fff';
+      ctx.shadowBlur = p.hyper ? 20 : 12;
+      ctx.fillStyle = p.hyper ? '#ffbe0b' : '#ffffff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Float texts
+    for (const f of floatTexts) {
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
