@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>네온 스네이크: 사이버 아레나 (Neon Snake Arena)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #060612;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    touch-action: none;
+  }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 20%, #101638 0%, #060612 75%);
+  }
+  .app-wrap {
+    width: 100%; max-width: 480px; height: 100%; max-height: 820px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 8px 10px 10px;
+    position: relative;
+  }
+  .hud-top {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 12px;
+    background: rgba(16, 15, 36, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 12px;
+    backdrop-filter: blur(8px);
+    z-index: 5;
+  }
+  .hud-box { display: flex; flex-direction: column; }
+  .hud-label { font-size: 10px; color: #8b9bb4; font-weight: 700; letter-spacing: 0.5px; }
+  .hud-val { font-size: 15px; font-weight: 900; color: #fff; }
+  .hud-val.cyan { color: #00f0ff; }
+  .hud-val.pink { color: #ff007b; }
+  .hud-val.gold { color: #ffbe0b; }
+  .icon-btn {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; border-radius: 8px; padding: 5px 9px; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: 0.15s;
+  }
+  .icon-btn:hover { background: rgba(0, 240, 255, 0.2); border-color: #00f0ff; }
+  .canvas-box {
+    position: relative; width: 100%; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    margin: 6px 0;
+  }
+  canvas {
+    border-radius: 16px;
+    box-shadow: 0 0 28px rgba(0, 240, 255, 0.18), inset 0 0 20px rgba(0, 0, 0, 0.7);
+    border: 2px solid rgba(0, 240, 255, 0.35);
+    background: #080a18;
+    max-width: 100%; max-height: 100%;
+    touch-action: none;
+  }
+  .hud-bottom {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    z-index: 5;
+  }
+  .boost-bar-wrap {
+    flex: 1; height: 34px; background: rgba(16, 15, 36, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.25); border-radius: 10px;
+    padding: 4px 10px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .boost-label { font-size: 10px; color: #8b9bb4; font-weight: 800; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .boost-track { width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+  .boost-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00f0ff, #ffbe0b); transition: width 0.08s; }
+  .boost-btn {
+    background: linear-gradient(135deg, #00f0ff, #7928ca);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 9px 16px; font-size: 12px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 0 14px rgba(0, 240, 255, 0.4);
+    white-space: nowrap;
+  }
+  .boost-btn:active { transform: scale(0.95); }
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(6, 6, 18, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; border-radius: 16px; z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+  .ov-badge {
+    font-size: 11px; font-weight: 800; letter-spacing: 1px;
+    color: #00f0ff; background: rgba(0, 240, 255, 0.14);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    padding: 4px 12px; border-radius: 20px; margin-bottom: 12px;
+  }
+  .ov-title {
+    font-size: 26px; font-weight: 900; line-height: 1.2; margin-bottom: 10px;
+    background: linear-gradient(135deg, #00f0ff, #ffbe0b, #ff007b);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .ov-desc {
+    font-size: 13px; color: #cbd5e1; line-height: 1.6; max-width: 320px; margin-bottom: 18px;
+  }
+  .ov-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 280px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px; padding: 10px;
+  }
+  .stat-card .k { font-size: 11px; color: #8b9bb4; }
+  .stat-card .v { font-size: 18px; font-weight: 900; color: #fff; margin-top: 2px; }
+  .primary-btn {
+    background: linear-gradient(135deg, #00f0ff, #ff007b);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 13px 28px; font-size: 16px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+    transition: transform 0.15s;
+  }
+  .primary-btn:hover { transform: scale(1.04); }
+  .perk-grid {
+    display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px;
+  }
+  .perk-card {
+    background: rgba(20, 22, 50, 0.9); border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 12px; padding: 12px 14px; text-align: left; cursor: pointer;
+    transition: 0.15s;
+  }
+  .perk-card:hover { border-color: #ffbe0b; transform: translateY(-2px); background: rgba(30, 34, 72, 0.95); }
+  .perk-title { font-size: 14px; font-weight: 900; color: #00f0ff; margin-bottom: 3px; }
+  .perk-desc { font-size: 12px; color: #cbd5e1; }
+  .controls-hint {
+    margin-top: 14px; font-size: 11px; color: #8b9bb4; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <div class="hud-top">
+    <div class="hud-box">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-val cyan" id="hudScore">0</span>
+    </div>
+    <div class="hud-box" style="text-align:center;">
+      <span class="hud-label">LENGTH</span>
+      <span class="hud-val pink" id="hudLen">12</span>
+    </div>
+    <div class="hud-box" style="text-align:right;">
+      <span class="hud-label">BEST</span>
+      <span class="hud-val gold" id="hudBest">0</span>
+    </div>
+    <button class="icon-btn" id="btnSound" title="사운드 켜기/끄기">🔊</button>
+  </div>
+
+  <div class="canvas-box">
+    <canvas id="arena" width="440" height="620"></canvas>
+
+    <!-- Main / Game Over Overlay -->
+    <div class="overlay" id="overlay">
+      <div class="ov-badge" id="ovBadge">DAY 14 · CYBER SNAKE</div>
+      <div class="ov-title" id="ovTitle">네온 스네이크:<br>사이버 아레나</div>
+      <div class="ov-desc" id="ovDesc">
+        에너지 젬을 먹어 꼬리를 늘리고, 라이벌 사이버 스네이크의 앞을 가로막아 격파하세요!<br>
+        일정 점수마다 3지선다 사이버 진화를 선택할 수 있습니다.
+      </div>
+      <div class="ov-stats">
+        <div class="stat-card">
+          <div class="k">최고 점수</div>
+          <div class="v" id="ovBestScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">최대 길이</div>
+          <div class="v" id="ovBestLen">12</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="btnStart">아레나 진입 ▶</button>
+      <div class="controls-hint">
+        📱 화면 터치/드래그로 방향 조종 · 버튼으로 하이퍼 부스트<br>
+        💻 WASD / 방향키 / 마우스 조종 · Space 하이퍼 부스트
+      </div>
+    </div>
+
+    <!-- Upgrade Overlay -->
+    <div class="overlay hidden" id="perkOverlay">
+      <div class="ov-badge">SYSTEM EVOLUTION</div>
+      <div class="ov-title" style="font-size:22px;">사이버 진화 선택 ⚡</div>
+      <div class="perk-grid" id="perkGrid"></div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    <div class="boost-bar-wrap">
+      <div class="boost-label"><span>HYPER BOOST</span><span id="boostPct">100%</span></div>
+      <div class="boost-track"><div class="boost-fill" id="boostFill"></div></div>
+    </div>
+    <button class="boost-btn" id="btnBoost">⚡ 부스트 (Space)</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const W = 440, H = 620;
+
+  const hudScore = document.getElementById('hudScore');
+  const hudLen = document.getElementById('hudLen');
+  const hudBest = document.getElementById('hudBest');
+  const boostPct = document.getElementById('boostPct');
+  const boostFill = document.getElementById('boostFill');
+  const overlay = document.getElementById('overlay');
+  const perkOverlay = document.getElementById('perkOverlay');
+  const perkGrid = document.getElementById('perkGrid');
+  const ovBadge = document.getElementById('ovBadge');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const ovBestScore = document.getElementById('ovBestScore');
+  const ovBestLen = document.getElementById('ovBestLen');
+  const btnStart = document.getElementById('btnStart');
+  const btnSound = document.getElementById('btnSound');
+  const btnBoost = document.getElementById('btnBoost');
+
+  const STORAGE_KEY = 'neon_snake_arena_best_v1';
+  let bestData = { score: 0, len: 12 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) bestData = { score: saved.score || 0, len: saved.len || 12 };
+  } catch (e) {}
+  function saveBest() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bestData)); } catch (e) {}
+  }
+
+  // Web Audio
+  let audioCtx = null;
+  let muted = false;
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur, type = 'sine', vol = 0.12, slideTo = null) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur);
+  }
+  function sfxEat(combo) { playTone(440 + Math.min(400, combo * 30), 0.08, 'sine', 0.12, 660); }
+  function sfxKill() {
+    playTone(300, 0.12, 'sawtooth', 0.15, 100);
+    setTimeout(() => playTone(660, 0.15, 'triangle', 0.14, 990), 60);
+  }
+  function sfxGameOver() {
+    [320, 240, 170].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'sawtooth', 0.14), i * 100));
+  }
+  btnSound.onclick = () => { muted = !muted; btnSound.textContent = muted ? '🔇' : '🔊'; };
+
+  // Perks
+  const PERKS = [
+    { id: 'magnet', title: '🧲 사이버 자석', desc: '주변 에너지 젬을 자동으로 끌어당깁니다.' },
+    { id: 'shield', title: '🛡️ 에너지 실드', desc: '충돌 위기를 1회 방어하는 실드를 획득합니다.' },
+    { id: 'turbo', title: '⚡ 터보 코어', desc: '부스트 회복 속도와 최대 부스트가 40% 증가합니다.' },
+    { id: 'pulse', title: '💥 펄스 쇼크', desc: '부스트 시 주변 적을 밀어내는 충격파를 방출합니다.' },
+    { id: 'greedy', title: '💎 더블 데이터', desc: '모든 젬과 처치 점수가 +50% 증가합니다.' }
+  ];
+
+  // State
+  let state = 'menu'; // menu | playing | perk | gameOver
+  let score = 0;
+  let nextPerkScore = 250;
+  let combo = 0;
+  let comboTimer = 0;
+  let shake = 0;
+  let particles = [];
+  let floatTexts = [];
+
+  let player = null;
+  let enemies = [];
+  let gems = [];
+  let mods = { magnet: 0, shield: 0, turbo: 0, pulse: 0, greedy: 0 };
+
+  const keys = {};
+  let pointerTarget = null;
+  let boostHeld = false;
+
+  function makeSnake(x, y, angle, len, color, isPlayer = false) {
+    const segs = [];
+    for (let i = 0; i < len; i++) {
+      segs.push({ x: x - Math.cos(angle) * i * 6, y: y - Math.sin(angle) * i * 6 });
+    }
+    return {
+      segs, angle, targetAngle: angle,
+      speed: isPlayer ? 2.8 : 2.2,
+      radius: isPlayer ? 8 : 7.5,
+      color, isPlayer,
+      targetLen: len,
+      boost: 100, maxBoost: 100,
+      aiTimer: 0
+    };
+  }
+
+  function spawnGem(x, y, val = 10, big = false) {
+    const colors = ['#00f0ff', '#ffbe0b', '#a855f7', '#22c55e'];
+    gems.push({
+      x: x ?? (28 + Math.random() * (W - 56)),
+      y: y ?? (28 + Math.random() * (H - 56)),
+      val,
+      r: big ? 8 : 5,
+      color: big ? '#ffbe0b' : colors[Math.floor(Math.random() * colors.length)],
+      pulse: Math.random() * Math.PI * 2
+    });
+  }
+
+  function spawnEnemy() {
+    const edge = Math.floor(Math.random() * 4);
+    let x = W / 2, y = 40;
+    if (edge === 0) { x = 30 + Math.random() * (W - 60); y = 26; }
+    else if (edge === 1) { x = 30 + Math.random() * (W - 60); y = H - 26; }
+    else if (edge === 2) { x = 26; y = 30 + Math.random() * (H - 60); }
+    else { x = W - 26; y = 30 + Math.random() * (H - 60); }
+    const angle = Math.atan2(H / 2 - y, W / 2 - x);
+    const cols = ['#ff007b', '#f97316', '#c084fc', '#ef4444'];
+    const len = 10 + Math.floor(Math.random() * 12) + Math.floor(score / 200);
+    enemies.push(makeSnake(x, y, angle, Math.min(35, len), cols[Math.floor(Math.random() * cols.length)], false));
+  }
+
+  function startGame() {
+    score = 0; nextPerkScore = 250; combo = 0; comboTimer = 0; shake = 0;
+    mods = { magnet: 0, shield: 0, turbo: 0, pulse: 0, greedy: 0 };
+    particles = []; floatTexts = []; enemies = []; gems = [];
+    player = makeSnake(W / 2, H / 2, -Math.PI / 2, 12, '#00f0ff', true);
+    for (let i = 0; i < 24; i++) spawnGem();
+    for (let i = 0; i < 3; i++) spawnEnemy();
+    state = 'playing';
+    updateHUD();
+  }
+
+  function addParticles(x, y, color, count = 12, speed = 5) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, color, r: 2 + Math.random() * 2.5 });
+    }
+  }
+  function addFloatText(x, y, text, color = '#fff') {
+    floatTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function updateHUD() {
+    hudScore.textContent = score.toLocaleString();
+    const len = player ? player.segs.length : 12;
+    hudLen.textContent = len;
+    hudBest.textContent = bestData.score.toLocaleString();
+    ovBestScore.textContent = bestData.score.toLocaleString();
+    ovBestLen.textContent = bestData.len;
+    if (player) {
+      const pct = Math.round((player.boost / player.maxBoost) * 100);
+      boostPct.textContent = `${pct}%${mods.shield > 0 ? ` · 🛡️x${mods.shield}` : ''}`;
+      boostFill.style.width = `${pct}%`;
+    }
+  }
+
+  function showPerkChoice() {
+    state = 'perk';
+    perkOverlay.classList.remove('hidden');
+    const pool = [...PERKS].sort(() => Math.random() - 0.5).slice(0, 3);
+    perkGrid.innerHTML = '';
+    pool.forEach(pk => {
+      const div = document.createElement('div');
+      div.className = 'perk-card';
+      div.innerHTML = `<div class="perk-title">${pk.title}</div><div class="perk-desc">${pk.desc}</div>`;
+      div.onclick = () => {
+        initAudio();
+        mods[pk.id]++;
+        if (pk.id === 'turbo') player.maxBoost = 140;
+        perkOverlay.classList.add('hidden');
+        state = 'playing';
+        addFloatText(player.segs[0].x, player.segs[0].y - 20, pk.title, '#ffbe0b');
+        updateHUD();
+      };
+      perkGrid.appendChild(div);
+    });
+  }
+
+  function triggerGameOver() {
+    if (mods.shield > 0) {
+      mods.shield--;
+      shake = 12;
+      addParticles(player.segs[0].x, player.segs[0].y, '#00f0ff', 22, 6);
+      addFloatText(player.segs[0].x, player.segs[0].y - 20, '🛡️ SHIELD SAVED!', '#00f0ff');
+      // Bounce back towards center
+      const head = player.segs[0];
+      player.angle = Math.atan2(H / 2 - head.y, W / 2 - head.x);
+      player.targetAngle = player.angle;
+      head.x = Math.max(20, Math.min(W - 20, head.x));
+      head.y = Math.max(20, Math.min(H - 20, head.y));
+      updateHUD();
+      return;
+    }
+    state = 'gameOver';
+    sfxGameOver();
+    shake = 16;
+    overlay.classList.remove('hidden');
+    ovBadge.textContent = 'SIGNAL LOST';
+    ovTitle.innerHTML = '연결 종료 💥';
+    ovDesc.innerHTML = `최종 점수 <b>${score.toLocaleString()}점</b> · 길이 <b>${player.segs.length}</b><br>다시 도전해 최고 기록을 경신하세요!`;
+    btnStart.textContent = '다시 도전 ↺';
+    updateHUD();
+  }
+
+  btnStart.onclick = () => {
+    initAudio();
+    overlay.classList.add('hidden');
+    startGame();
+  };
+
+  // Input
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return { x: ((cx - rect.left) / rect.width) * W, y: ((cy - rect.top) / rect.height) * H };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    initAudio();
+    if (state !== 'playing') return;
+    pointerTarget = getPos(e);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!pointerTarget || state !== 'playing') return;
+    pointerTarget = getPos(e);
+  });
+  window.addEventListener('pointerup', () => { pointerTarget = null; });
+
+  btnBoost.addEventListener('pointerdown', () => { initAudio(); boostHeld = true; });
+  window.addEventListener('pointerup', () => { boostHeld = false; });
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state === 'menu' || state === 'gameOver') btnStart.click();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  function turnTowards(cur, target, maxStep) {
+    let diff = target - cur;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) <= maxStep) return target;
+    return cur + Math.sign(diff) * maxStep;
+  }
+
+  function stepSnake(sn, dt, boosting) {
+    const spd = sn.speed * (boosting ? 1.85 : 1.0);
+    sn.angle = turnTowards(sn.angle, sn.targetAngle, 0.14);
+    const head = sn.segs[0];
+    const nx = head.x + Math.cos(sn.angle) * spd;
+    const ny = head.y + Math.sin(sn.angle) * spd;
+
+    sn.segs.unshift({ x: nx, y: ny });
+    while (sn.segs.length > sn.targetLen) sn.segs.pop();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt * 2.2;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const f = floatTexts[i];
+      f.y -= 35 * dt; f.life -= dt * 1.3;
+      if (f.life <= 0) floatTexts.splice(i, 1);
+    }
+    if (shake > 0) shake = Math.max(0, shake - dt * 30);
+
+    if (state !== 'playing') return;
+
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+
+    // Player steering
+    const head = player.segs[0];
+    let kx = 0, ky = 0;
+    if (keys['ArrowLeft'] || keys['KeyA']) kx -= 1;
+    if (keys['ArrowRight'] || keys['KeyD']) kx += 1;
+    if (keys['ArrowUp'] || keys['KeyW']) ky -= 1;
+    if (keys['ArrowDown'] || keys['KeyS']) ky += 1;
+    if (kx !== 0 || ky !== 0) {
+      player.targetAngle = Math.atan2(ky, kx);
+    } else if (pointerTarget) {
+      player.targetAngle = Math.atan2(pointerTarget.y - head.y, pointerTarget.x - head.x);
+    }
+
+    const wantBoost = keys['Space'] || boostHeld;
+    const isBoosting = wantBoost && player.boost > 5;
+    if (isBoosting) {
+      player.boost = Math.max(0, player.boost - dt * 45);
+      if (Math.random() < 0.4) addParticles(head.x, head.y, '#00f0ff', 1, 2);
+      if (mods.pulse > 0) {
+        for (const en of enemies) {
+          const eh = en.segs[0];
+          const d = Math.hypot(eh.x - head.x, eh.y - head.y);
+          if (d < 70 && d > 1) {
+            en.targetAngle = Math.atan2(eh.y - head.y, eh.x - head.x);
+          }
+        }
+      }
+    } else {
+      const regen = 18 * (1 + mods.turbo * 0.4);
+      player.boost = Math.min(player.maxBoost, player.boost + dt * regen);
+    }
+
+    stepSnake(player, dt, isBoosting);
+
+    // Wall collision for player
+    if (head.x < 10 || head.x > W - 10 || head.y < 10 || head.y > H - 10) {
+      triggerGameOver();
+      return;
+    }
+
+    // Gems magnet & pickup
+    const magR = 26 + mods.magnet * 55;
+    for (let i = gems.length - 1; i >= 0; i--) {
+      const g = gems[i];
+      g.pulse += dt * 4;
+      const d = Math.hypot(head.x - g.x, head.y - g.y);
+      if (d < magR && d > 1) {
+        g.x += ((head.x - g.x) / d) * 4.2;
+        g.y += ((head.y - g.y) / d) * 4.2;
+      }
+      if (d < player.radius + g.r + 4) {
+        combo++; comboTimer = 2.5;
+        const mult = 1 + mods.greedy * 0.5;
+        const pts = Math.round(g.val * mult + Math.min(20, combo * 2));
+        score += pts;
+        player.targetLen += g.r > 6 ? 2 : 1;
+        sfxEat(combo);
+        addParticles(g.x, g.y, g.color, 6, 3.5);
+        gems.splice(i, 1);
+        if (gems.length < 22) spawnGem();
+      }
+    }
+
+    // Update Enemies
+    while (enemies.length < Math.min(6, 3 + Math.floor(score / 350))) spawnEnemy();
+
+    for (let ei = enemies.length - 1; ei >= 0; ei--) {
+      const en = enemies[ei];
+      const eh = en.segs[0];
+      en.aiTimer -= dt;
+      if (en.aiTimer <= 0) {
+        en.aiTimer = 0.25 + Math.random() * 0.35;
+        // Avoid walls
+        if (eh.x < 55 || eh.x > W - 55 || eh.y < 55 || eh.y > H - 55) {
+          en.targetAngle = Math.atan2(H / 2 - eh.y, W / 2 - eh.x);
+        } else if (gems.length > 0 && Math.random() < 0.75) {
+          const g = gems[Math.floor(Math.random() * Math.min(5, gems.length))];
+          en.targetAngle = Math.atan2(g.y - eh.y, g.x - eh.x);
+        } else {
+          en.targetAngle += (Math.random() - 0.5) * 1.4;
+        }
+      }
+      stepSnake(en, dt, false);
+
+      // Enemy hits wall -> die
+      if (eh.x < 8 || eh.x > W - 8 || eh.y < 8 || eh.y > H - 8) {
+        en.segs.forEach((sg, idx) => { if (idx % 3 === 0) spawnGem(sg.x, sg.y, 15, true); });
+        enemies.splice(ei, 1);
+        continue;
+      }
+
+      // Check if Enemy head hits Player body -> Enemy dies!
+      let enemyDied = false;
+      for (let s = 1; s < player.segs.length; s++) {
+        const ps = player.segs[s];
+        if (Math.hypot(eh.x - ps.x, eh.y - ps.y) < en.radius + player.radius - 2) {
+          enemyDied = true; break;
+        }
+      }
+      if (enemyDied) {
+        sfxKill(); shake = 10;
+        const pts = Math.round(80 * (1 + mods.greedy * 0.5));
+        score += pts;
+        addParticles(eh.x, eh.y, en.color, 22, 6);
+        addFloatText(eh.x, eh.y, `TAKEDOWN! +${pts}`, '#ffbe0b');
+        en.segs.forEach((sg, idx) => { if (idx % 2 === 0) spawnGem(sg.x, sg.y, 15, true); });
+        enemies.splice(ei, 1);
+        continue;
+      }
+
+      // Check if Player head hits Enemy body -> Player dies!
+      for (let s = 0; s < en.segs.length; s++) {
+        const es = en.segs[s];
+        if (Math.hypot(head.x - es.x, head.y - es.y) < player.radius + en.radius - 2) {
+          triggerGameOver();
+          return;
+        }
+      }
+    }
+
+    if (score > bestData.score) bestData.score = score;
+    if (player.segs.length > bestData.len) bestData.len = player.segs.length;
+    saveBest();
+    updateHUD();
+
+    if (score >= nextPerkScore) {
+      nextPerkScore += 300;
+      showPerkChoice();
+    }
+  }
+
+  function drawSnake(sn) {
+    for (let i = sn.segs.length - 1; i >= 0; i--) {
+      const s = sn.segs[i];
+      const r = i === 0 ? sn.radius + 1.5 : sn.radius * (0.75 + 0.25 * (1 - i / sn.segs.length));
+      ctx.fillStyle = i === 0 ? '#ffffff' : sn.color;
+      if (i % 3 === 0 || i === 0) {
+        ctx.shadowColor = sn.color;
+        ctx.shadowBlur = i === 0 ? 14 : 6;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+      ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    // Eyes on head
+    const h = sn.segs[0];
+    const ex = Math.cos(sn.angle + 0.5) * 4, ey = Math.sin(sn.angle + 0.5) * 4;
+    const ex2 = Math.cos(sn.angle - 0.5) * 4, ey2 = Math.sin(sn.angle - 0.5) * 4;
+    ctx.fillStyle = '#060612';
+    ctx.beginPath(); ctx.arc(h.x + ex, h.y + ey, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(h.x + ex2, h.y + ey2, 2, 0, Math.PI * 2); ctx.fill();
+
+    if (sn.isPlayer && mods.shield > 0) {
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(h.x, h.y, sn.radius + 6, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    ctx.fillStyle = '#080a18';
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 32; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // Danger border
+    ctx.strokeStyle = 'rgba(255, 0, 123, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, W - 8, H - 8);
+
+    // Gems
+    for (const g of gems) {
+      const r = g.r + Math.sin(g.pulse) * 1.2;
+      ctx.shadowColor = g.color; ctx.shadowBlur = 10;
+      ctx.fillStyle = g.color;
+      ctx.beginPath(); ctx.arc(g.x, g.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Snakes
+    for (const en of enemies) drawSnake(en);
+    if (player) drawSnake(player);
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Float texts
+    for (const f of floatTexts) {
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
