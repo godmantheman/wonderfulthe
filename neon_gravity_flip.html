@@ -290,6 +290,7 @@
   let running = false;
   let gameOver = false;
   let dist = 0;
+  let bonusScore = 0;
   let score = 0;
   let speed = 310;
   let spawnTimer = 0;
@@ -340,6 +341,7 @@
     running = true;
     gameOver = false;
     dist = 0;
+    bonusScore = 0;
     score = 0;
     speed = 310;
     spawnTimer = 0.7;
@@ -491,7 +493,7 @@
     const curSpeed = speed * mult;
     const dDist = (curSpeed * dt) / 22;
     dist += dDist;
-    score += Math.floor(dDist * 2);
+    score = Math.floor(dist * 2) + bonusScore;
     speed = Math.min(640, 310 + dist * 0.14);
 
     if (player.magnetTimer > 0) player.magnetTimer -= dt;
@@ -568,7 +570,7 @@
       if (boss.timer <= 0) {
         boss.active = false;
         nextBossDist += 600;
-        score += 300;
+        bonusScore += 300;
         sfxPower();
         addFloater(W - 120, H / 2, '보스 격파! +300', '#ffbe0b');
         spawnParticles(W - 70, H / 2, '#ff007b', 24, 240);
@@ -595,7 +597,7 @@
       const cy = Math.max(o.y, Math.min(player.y, o.y + o.h));
       if (Math.hypot(player.x - cx, player.y - cy) < player.r - 2) {
         if (player.hyperTimer > 0) {
-          score += 50;
+          bonusScore += 50;
           sfxSmash();
           shake = 6;
           addFloater(o.x, o.y, 'SMASH +50', '#ffbe0b');
@@ -631,7 +633,7 @@
       }
       if (Math.hypot(player.x - it.x, player.y - it.y) < player.r + it.r) {
         if (it.kind === 'orb') {
-          score += 20;
+          bonusScore += 20;
           sfxOrb();
           addFloater(it.x, it.y - 10, '+20', '#00f0ff');
           spawnParticles(it.x, it.y, '#00f0ff', 6, 120);
