@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>네온 시즈: 탄도 브레이커 (Neon Siege: Ballistic Breaker)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #060714;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #wrap {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 50% 35%, #121536 0%, #070816 75%);
+  }
+  #hud {
+    position: absolute;
+    top: 10px; left: 12px; right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 5;
+    gap: 8px;
+  }
+  .hud-group {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(12, 15, 36, 0.82);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 12px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill span.val { color: #00f0ff; font-variant-numeric: tabular-nums; }
+  .pill.pink { border-color: rgba(255, 0, 123, 0.45); }
+  .pill.pink span.val { color: #ff5ca8; }
+  .pill.gold { border-color: rgba(255, 190, 11, 0.45); }
+  .pill.gold span.val { color: #ffbe0b; }
+
+  #ammo-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 6;
+    background: rgba(10, 12, 28, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    padding: 6px 10px;
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+  }
+  .ammo-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid rgba(255,255,255,0.15);
+    color: #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s;
+  }
+  .ammo-btn.active {
+    background: rgba(0, 240, 255, 0.2);
+    border-color: #00f0ff;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.45);
+  }
+  .ammo-btn:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+  }
+  .ammo-cnt {
+    background: rgba(0,0,0,0.45);
+    padding: 1px 6px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: #00f0ff;
+  }
+  .ctrl-btn {
+    pointer-events: auto;
+    background: rgba(15, 20, 46, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ctrl-btn:hover { border-color: #00f0ff; color: #fff; }
+
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 6, 18, 0.84);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  #overlay.hidden { display: none; }
+  .modal {
+    background: linear-gradient(165deg, #131636, #0b0d24);
+    border: 1.5px solid rgba(0, 240, 255, 0.45);
+    border-radius: 22px;
+    padding: 28px 24px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 50px rgba(0, 240, 255, 0.2);
+  }
+  .modal h1 {
+    font-size: 24px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #00f0ff, #ff007b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .modal p {
+    font-size: 13.5px;
+    color: #a0aec0;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .guide-box {
+    background: rgba(0,0,0,0.32);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 12px 14px;
+    text-align: left;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.65;
+    margin-bottom: 18px;
+  }
+  .guide-box b { color: #00f0ff; }
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, #00f0ff, #ff007b);
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    padding: 14px 20px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.45);
+    transition: transform 0.15s;
+  }
+  .btn-primary:hover { transform: scale(1.02); }
+  #hint-toast {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 240, 255, 0.16);
+    border: 1px solid rgba(0, 240, 255, 0.45);
+    color: #e0faff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 20px;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  #hint-toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="hud-group">
+      <div class="pill">STAGE <span class="val" id="ui-stage">1</span></div>
+      <div class="pill pink">TARGETS <span class="val" id="ui-targets">0</span></div>
+      <div class="pill gold">SCORE <span class="val" id="ui-score">0</span></div>
+      <div class="pill">BEST <span class="val" id="ui-best">0</span></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="ui-wind">WIND 0.0</div>
+      <button class="ctrl-btn" id="btn-reset" title="스테이지 재시작 (R)">↺</button>
+      <button class="ctrl-btn" id="btn-sound" title="사운드 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div id="hint-toast">비행 중 화면 클릭 / Space로 특수 능력 발동!</div>
+
+  <div id="ammo-bar">
+    <button class="ammo-btn active" data-type="pulse">⚡ 펄스 <span class="ammo-cnt" id="cnt-pulse">0</span></button>
+    <button class="ammo-btn" data-type="split">🔱 분열 <span class="ammo-cnt" id="cnt-split">0</span></button>
+    <button class="ammo-btn" data-type="bomb">💣 폭탄 <span class="ammo-cnt" id="cnt-bomb">0</span></button>
+    <button class="ammo-btn" data-type="pierce">🔦 관통 <span class="ammo-cnt" id="cnt-pierce">0</span></button>
+  </div>
+
+  <div id="overlay">
+    <div class="modal">
+      <h1 id="modal-title">💥 네온 시즈: 탄도 브레이커</h1>
+      <p id="modal-desc">바람과 중력을 계산해 네온 요새를 무너뜨리고 모든 사이버 코어(적 드론)를 파괴하는 포물선 탄도 공성 퍼즐 액션!</p>
+      <div class="guide-box" id="modal-guide">
+        • <b>조준 & 발사</b>: 화면 드래그로 각도·파워 조절 후 놓기 (PC: <b>↑↓</b> 각도, <b>←→</b> 파워, <b>Space</b> 발사)<br>
+        • <b>특수 탄환</b>: <b>🔱 분열탄</b>(비행 중 탭/Space로 3갈래 분열), <b>💣 폭탄</b>(강력한 범위 폭발), <b>🔦 관통탄</b>(블록 직선 관통)<br>
+        • <b>연쇄 파괴</b>: <b>⚛️ 리액터 코어</b>를 맞히면 주변 요새가 연쇄 폭발합니다!
+      </div>
+      <button class="btn-primary" id="btn-start">공성 개시 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // Virtual world coordinates (1280 x 720)
+  const W = 1280;
+  const H = 720;
+  const GROUND_Y = 630;
+  const CANNON_X = 165;
+  const CANNON_Y = GROUND_Y - 26;
+  const GRAVITY = 520;
+
+  let scale = 1, offsetX = 0, offsetY = 0;
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    const sx = canvas.width / W;
+    const sy = canvas.height / H;
+    scale = Math.min(sx, sy);
+    offsetX = (canvas.width - W * scale) * 0.5;
+    offsetY = (canvas.height - H * scale) * 0.5;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Audio
+  let audioCtx = null;
+  let soundOn = true;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function playTone(freq, type, dur, vol = 0.14, slide = 0) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), ac.currentTime + dur);
+    gain.gain.setValueAtTime(vol, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + dur);
+  }
+  function sfxFire() { playTone(210, 'sawtooth', 0.18, 0.16, -130); playTone(110, 'triangle', 0.22, 0.18, -60); }
+  function sfxHit(mat) {
+    if (mat === 'glass') playTone(980, 'sine', 0.11, 0.12, -300);
+    else if (mat === 'steel') playTone(280, 'square', 0.09, 0.1, -90);
+    else playTone(440, 'triangle', 0.12, 0.12, -160);
+  }
+  function sfxBoom() { playTone(120, 'sawtooth', 0.35, 0.22, -85); playTone(75, 'square', 0.32, 0.18, -45); }
+  function sfxSplit() { playTone(620, 'sine', 0.12, 0.14, 340); }
+  function sfxWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => playTone(f, 'triangle', 0.22, 0.14), i * 85);
+    });
+  }
+
+  // State
+  const BEST_KEY = 'neon_siege_best_v1';
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  let score = 0;
+  let stage = 1;
+  let wind = 0; // px/s^2 horizontal
+  let gameState = 'menu'; // menu, aim, flying, settle, clear, fail
+  let settleTimer = 0;
+
+  let ammo = { pulse: 3, split: 1, bomb: 1, pierce: 1 };
+  let selectedAmmo = 'pulse';
+  let aimAngle = -0.62; // radians
+  let aimPower = 740;   // speed px/s
+  let isDragging = false;
+  let dragStart = null;
+
+  let blocks = [];
+  let targets = [];
+  let projectiles = [];
+  let particles = [];
+  let floats = [];
+  let shake = 0;
+  let stars = Array.from({ length: 65 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * (GROUND_Y - 40),
+    r: Math.random() * 1.6 + 0.5,
+    a: Math.random() * 0.6 + 0.2
+  }));
+
+  // UI refs
+  const uiStage = document.getElementById('ui-stage');
+  const uiTargets = document.getElementById('ui-targets');
+  const uiScore = document.getElementById('ui-score');
+  const uiBest = document.getElementById('ui-best');
+  const uiWind = document.getElementById('ui-wind');
+  const overlay = document.getElementById('overlay');
+  const modalTitle = document.getElementById('modal-title');
+  const modalDesc = document.getElementById('modal-desc');
+  const modalGuide = document.getElementById('modal-guide');
+  const btnStart = document.getElementById('btn-start');
+  const hintToast = document.getElementById('hint-toast');
+
+  function showToast(msg) {
+    hintToast.textContent = msg;
+    hintToast.classList.add('show');
+    clearTimeout(hintToast._t);
+    hintToast._t = setTimeout(() => hintToast.classList.remove('show'), 2200);
+  }
+
+  function updateHUD() {
+    uiStage.textContent = stage;
+    uiTargets.textContent = targets.filter(t => t.hp > 0).length;
+    uiScore.textContent = score.toLocaleString();
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    uiBest.textContent = bestScore.toLocaleString();
+    const wDir = wind > 5 ? '→' : wind < -5 ? '←' : '•';
+    uiWind.textContent = `WIND ${wDir} ${Math.abs(wind / 20).toFixed(1)}`;
+
+    ['pulse', 'split', 'bomb', 'pierce'].forEach(t => {
+      document.getElementById('cnt-' + t).textContent = ammo[t];
+      const btn = document.querySelector(`.ammo-btn[data-type="${t}"]`);
+      btn.disabled = ammo[t] <= 0;
+      btn.classList.toggle('active', selectedAmmo === t);
+    });
+  }
+
+  function autoSelectAmmo() {
+    if (ammo[selectedAmmo] > 0) return;
+    for (const t of ['pulse', 'split', 'bomb', 'pierce']) {
+      if (ammo[t] > 0) { selectedAmmo = t; return; }
+    }
+  }
+
+  function addBlock(x, y, w, h, mat) {
+    const hpMap = { glass: 26, wood: 50, steel: 110, core: 24 };
+    blocks.push({
+      x, y, w, h, mat,
+      hp: hpMap[mat] || 40,
+      maxHp: hpMap[mat] || 40,
+      vy: 0, vx: 0
+    });
+  }
+
+  function addTarget(x, y, r = 18, hp = 30) {
+    targets.push({ x, y, r, hp, maxHp: hp, vy: 0, pulse: Math.random() * 6 });
+  }
+
+  function buildStage(num) {
+    blocks = [];
+    targets = [];
+    projectiles = [];
+    particles = [];
+    floats = [];
+    gameState = 'aim';
+    settleTimer = 0;
+
+    // Wind scales gently after stage 1
+    wind = num === 1 ? 0 : Math.round((Math.random() * 2 - 1) * Math.min(95, 25 + num * 8));
+
+    // Base ammo per stage
+    ammo = {
+      pulse: 3 + Math.floor(num / 4),
+      split: num >= 2 ? 2 : 1,
+      bomb: 1 + Math.floor(num / 3),
+      pierce: num >= 2 ? 1 + Math.floor(num / 5) : 1
+    };
+    selectedAmmo = 'pulse';
+
+    const baseX = 780;
+    const pattern = (num - 1) % 6;
+
+    if (pattern === 0) {
+      // Twin glass & wood towers with reactor core
+      addBlock(baseX, GROUND_Y - 100, 24, 100, 'wood');
+      addBlock(baseX + 110, GROUND_Y - 100, 24, 100, 'wood');
+      addBlock(baseX - 6, GROUND_Y - 122, 146, 22, 'glass');
+      addTarget(baseX + 67, GROUND_Y - 22, 19, 25);
+      addBlock(baseX + 52, GROUND_Y - 156, 30, 34, 'core');
+
+      addBlock(baseX + 210, GROUND_Y - 120, 24, 120, 'steel');
+      addBlock(baseX + 310, GROUND_Y - 120, 24, 120, 'steel');
+      addBlock(baseX + 204, GROUND_Y - 142, 136, 22, 'wood');
+      addTarget(baseX + 272, GROUND_Y - 22, 19, 30);
+      addTarget(baseX + 272, GROUND_Y - 165, 17, 25);
+    } else if (pattern === 1) {
+      // Pyramid fortress
+      for (let i = 0; i < 4; i++) {
+        addBlock(baseX + i * 78, GROUND_Y - 90, 24, 90, i % 2 === 0 ? 'steel' : 'wood');
+      }
+      addBlock(baseX - 4, GROUND_Y - 112, 266, 22, 'wood');
+      addTarget(baseX + 51, GROUND_Y - 22, 18, 30);
+      addTarget(baseX + 129, GROUND_Y - 22, 18, 30);
+      addBlock(baseX + 190, GROUND_Y - 50, 34, 34, 'core');
+      addBlock(baseX + 50, GROUND_Y - 192, 22, 80, 'glass');
+      addBlock(baseX + 185, GROUND_Y - 192, 22, 80, 'glass');
+      addBlock(baseX + 44, GROUND_Y - 214, 168, 22, 'glass');
+      addTarget(baseX + 128, GROUND_Y - 134, 19, 30);
+    } else if (pattern === 2) {
+      // Bunker + elevated sniper tower
+      addBlock(baseX - 40, GROUND_Y - 85, 28, 85, 'steel');
+      addBlock(baseX + 70, GROUND_Y - 85, 28, 85, 'steel');
+      addBlock(baseX - 46, GROUND_Y - 109, 150, 24, 'steel');
+      addTarget(baseX + 28, GROUND_Y - 22, 19, 35);
+      addBlock(baseX + 12, GROUND_Y - 143, 34, 34, 'core');
+
+      addBlock(baseX + 220, GROUND_Y - 130, 24, 130, 'wood');
+      addBlock(baseX + 320, GROUND_Y - 130, 24, 130, 'wood');
+      addBlock(baseX + 214, GROUND_Y - 152, 136, 22, 'glass');
+      addBlock(baseX + 235, GROUND_Y - 232, 22, 80, 'glass');
+      addBlock(baseX + 305, GROUND_Y - 232, 22, 80, 'glass');
+      addBlock(baseX + 228, GROUND_Y - 254, 106, 22, 'wood');
+      addTarget(baseX + 281, GROUND_Y - 22, 18, 30);
+      addTarget(baseX + 281, GROUND_Y - 175, 18, 30);
+    } else if (pattern === 3) {
+      // Multi-core chain reaction citadel
+      for (let col = 0; col < 3; col++) {
+        const cx = baseX + col * 125;
+        addBlock(cx, GROUND_Y - 95, 22, 95, 'wood');
+        addBlock(cx + 80, GROUND_Y - 95, 22, 95, 'wood');
+        addBlock(cx - 5, GROUND_Y - 117, 112, 22, 'glass');
+        addBlock(cx + 34, GROUND_Y - 34, 34, 34, 'core');
+        addTarget(cx + 51, GROUND_Y - 139, 18, 28);
+      }
+      addBlock(baseX + 150, GROUND_Y - 195, 34, 34, 'core');
+    } else if (pattern === 4) {
+      // High shield wall + rear base
+      addBlock(baseX - 65, GROUND_Y - 170, 28, 170, 'steel');
+      addBlock(baseX - 65, GROUND_Y - 255, 28, 85, 'glass');
+      addBlock(baseX + 40, GROUND_Y - 100, 24, 100, 'wood');
+      addBlock(baseX + 150, GROUND_Y - 100, 24, 100, 'wood');
+      addBlock(baseX + 34, GROUND_Y - 122, 146, 22, 'wood');
+      addTarget(baseX + 106, GROUND_Y - 22, 19, 32);
+      addBlock(baseX + 90, GROUND_Y - 156, 34, 34, 'core');
+
+      addBlock(baseX + 230, GROUND_Y - 115, 24, 115, 'steel');
+      addBlock(baseX + 335, GROUND_Y - 115, 24, 115, 'steel');
+      addBlock(baseX + 224, GROUND_Y - 137, 140, 22, 'glass');
+      addTarget(baseX + 294, GROUND_Y - 22, 19, 32);
+      addTarget(baseX + 294, GROUND_Y - 159, 18, 30);
+    } else {
+      // Sky-high triple tier tower
+      addBlock(baseX + 30, GROUND_Y - 100, 26, 100, 'steel');
+      addBlock(baseX + 170, GROUND_Y - 100, 26, 100, 'steel');
+      addBlock(baseX + 24, GROUND_Y - 122, 178, 22, 'wood');
+      addTarget(baseX + 112, GROUND_Y - 22, 20, 35);
+
+      addBlock(baseX + 50, GROUND_Y - 208, 22, 86, 'wood');
+      addBlock(baseX + 154, GROUND_Y - 208, 22, 86, 'wood');
+      addBlock(baseX + 44, GROUND_Y - 230, 138, 22, 'glass');
+      addBlock(baseX + 96, GROUND_Y - 156, 34, 34, 'core');
+
+      addBlock(baseX + 260, GROUND_Y - 135, 24, 135, 'glass');
+      addBlock(baseX + 350, GROUND_Y - 135, 24, 135, 'glass');
+      addBlock(baseX + 254, GROUND_Y - 157, 126, 22, 'wood');
+      addTarget(baseX + 317, GROUND_Y - 22, 19, 32);
+      addTarget(baseX + 112, GROUND_Y - 252, 18, 30);
+    }
+
+    updateHUD();
+  }
+
+  function spawnParticles(x, y, color, count = 14, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = (0.3 + Math.random() * 0.9) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 40,
+        r: Math.random() * 4 + 2,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function addFloat(x, y, text, color = '#00f0ff') {
+    floats.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function explode(x, y, radius, dmg, color = '#ffbe0b') {
+    sfxBoom();
+    shake = Math.max(shake, 14);
+    spawnParticles(x, y, color, 28, 340);
+    spawnParticles(x, y, '#ff007b', 16, 260);
+    particles.push({ x, y, vx: 0, vy: 0, r: radius, color, life: 0.22, maxLife: 0.22, ring: true });
+
+    blocks.forEach(b => {
+      if (b.hp <= 0) return;
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + b.h * 0.5;
+      const dist = Math.hypot(cx - x, cy - y);
+      if (dist < radius + Math.max(b.w, b.h) * 0.4) {
+        const ratio = Math.max(0.25, 1 - dist / (radius + 40));
+        damageBlock(b, dmg * ratio);
+      }
+    });
+
+    targets.forEach(t => {
+      if (t.hp <= 0) return;
+      const dist = Math.hypot(t.x - x, t.y - y);
+      if (dist < radius + t.r) {
+        const ratio = Math.max(0.35, 1 - dist / (radius + 30));
+        damageTarget(t, dmg * ratio);
+      }
+    });
+  }
+
+  function damageBlock(b, dmg) {
+    if (b.hp <= 0) return;
+    b.hp -= dmg;
+    if (b.hp <= 0) {
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + b.h * 0.5;
+      const col = b.mat === 'glass' ? '#00f0ff' : b.mat === 'steel' ? '#94a3b8' : b.mat === 'core' ? '#ff007b' : '#f59e0b';
+      spawnParticles(cx, cy, col, 16, 220);
+      score += b.mat === 'core' ? 250 : 60;
+      addFloat(cx, cy - 10, b.mat === 'core' ? 'CORE +250' : '+60', col);
+      if (b.mat === 'core') {
+        explode(cx, cy, 135, 95, '#ff007b');
+      } else {
+        sfxHit(b.mat);
+      }
+    } else {
+      sfxHit(b.mat);
+    }
+  }
+
+  function damageTarget(t, dmg) {
+    if (t.hp <= 0) return;
+    t.hp -= dmg;
+    if (t.hp <= 0) {
+      sfxBoom();
+      shake = Math.max(shake, 8);
+      spawnParticles(t.x, t.y, '#ff007b', 22, 260);
+      score += 300;
+      addFloat(t.x, t.y - 16, 'TARGET +300', '#ff5ca8');
+    }
+  }
+
+  function fireProjectile() {
+    autoSelectAmmo();
+    if (ammo[selectedAmmo] <= 0) return;
+    ammo[selectedAmmo]--;
+    sfxFire();
+    const muzzleX = CANNON_X + Math.cos(aimAngle) * 42;
+    const muzzleY = CANNON_Y + Math.sin(aimAngle) * 42;
+    projectiles.push({
+      x: muzzleX,
+      y: muzzleY,
+      vx: Math.cos(aimAngle) * aimPower,
+      vy: Math.sin(aimAngle) * aimPower,
+      r: selectedAmmo === 'bomb' ? 12 : 9,
+      type: selectedAmmo,
+      usedAbility: false,
+      bounces: 0,
+      trail: []
+    });
+    gameState = 'flying';
+    if (selectedAmmo === 'split') showToast('비행 중 클릭 또는 Space로 3갈래 분열!');
+    updateHUD();
+  }
+
+  function triggerAbility() {
+    if (gameState !== 'flying') return;
+    let triggered = false;
+    const additions = [];
+    projectiles.forEach(p => {
+      if (p.type === 'split' && !p.usedAbility) {
+        p.usedAbility = true;
+        triggered = true;
+        sfxSplit();
+        spawnParticles(p.x, p.y, '#00f0ff', 12, 180);
+        [-0.22, 0.22].forEach(da => {
+          const ang = Math.atan2(p.vy, p.vx) + da;
+          const spd = Math.hypot(p.vx, p.vy) * 1.05;
+          additions.push({
+            x: p.x, y: p.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 8, type: 'pulse', usedAbility: true, bounces: 0, trail: []
+          });
+        });
+      }
+    });
+    if (triggered) projectiles.push(...additions);
+  }
+
+  // Input handlers
+  function toWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = canvas.width / rect.width;
+    const cx = (clientX - rect.left) * dpr;
+    const cy = (clientY - rect.top) * dpr;
+    return {
+      x: (cx - offsetX) / scale,
+      y: (cy - offsetY) / scale
+    };
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    ensureAudio();
+    if (gameState === 'flying') {
+      triggerAbility();
+      return;
+    }
+    if (gameState !== 'aim') return;
+    isDragging = true;
+    const pt = toWorld(e.clientX, e.clientY);
+    dragStart = pt;
+    updateAimFromPoint(pt);
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!isDragging || gameState !== 'aim') return;
+    updateAimFromPoint(toWorld(e.clientX, e.clientY));
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!isDragging || gameState !== 'aim') return;
+    isDragging = false;
+    fireProjectile();
+  });
+
+  function updateAimFromPoint(pt) {
+    // Allow both slingshot pull-back (left/below cannon) or direct forward aim
+    let dx = pt.x - CANNON_X;
+    let dy = pt.y - CANNON_Y;
+    if (dx < -15) {
+      // Slingshot pull back
+      dx = -dx;
+      dy = -dy;
+    }
+    let ang = Math.atan2(dy, Math.max(25, dx));
+    ang = Math.max(-1.38, Math.min(-0.08, ang));
+    aimAngle = ang;
+    const dist = Math.hypot(pt.x - CANNON_X, pt.y - CANNON_Y);
+    aimPower = Math.max(360, Math.min(1080, dist * 3.2));
+  }
+
+  window.addEventListener('keydown', e => {
+    if (gameState === 'menu' || gameState === 'clear' || gameState === 'fail') {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        btnStart.click();
+      }
+      return;
+    }
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+      aimAngle = Math.max(-1.38, aimAngle - 0.04);
+    } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+      aimAngle = Math.min(-0.08, aimAngle + 0.04);
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      aimPower = Math.min(1080, aimPower + 28);
+    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      aimPower = Math.max(360, aimPower - 28);
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      if (gameState === 'aim') fireProjectile();
+      else if (gameState === 'flying') triggerAbility();
+    } else if (e.code === 'KeyR') {
+      buildStage(stage);
+    } else if (e.key === '1') selectAmmo('pulse');
+    else if (e.key === '2') selectAmmo('split');
+    else if (e.key === '3') selectAmmo('bomb');
+    else if (e.key === '4') selectAmmo('pierce');
+  });
+
+  function selectAmmo(t) {
+    if (ammo[t] > 0) {
+      selectedAmmo = t;
+      updateHUD();
+    }
+  }
+
+  document.querySelectorAll('.ammo-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      selectAmmo(btn.dataset.type);
+    });
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', e => {
+    e.stopPropagation();
+    buildStage(stage);
+  });
+
+  document.getElementById('btn-sound').addEventListener('click', e => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    e.target.textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  btnStart.addEventListener('click', () => {
+    ensureAudio();
+    overlay.classList.add('hidden');
+    if (gameState === 'clear') {
+      stage++;
+      buildStage(stage);
+    } else if (gameState === 'fail') {
+      score = 0;
+      stage = 1;
+      buildStage(1);
+    } else {
+      buildStage(stage);
+    }
+  });
+
+  function showModal(mode) {
+    overlay.classList.remove('hidden');
+    if (mode === 'clear') {
+      const rem = ammo.pulse + ammo.split + ammo.bomb + ammo.pierce;
+      const bonus = rem * 200;
+      score += bonus;
+      updateHUD();
+      sfxWin();
+      modalTitle.textContent = `🏆 STAGE ${stage} 돌파!`;
+      modalDesc.textContent = `남은 탄환 ${rem}발 보너스 +${bonus.toLocaleString()}점! 현재 총점 ${score.toLocaleString()}점`;
+      modalGuide.innerHTML = `• 다음 스테이지에서는 바람 세기와 요새 구조가 더욱 정교해집니다.<br>• 최고 기록: <b>${bestScore.toLocaleString()}점</b>`;
+      btnStart.textContent = `STAGE ${stage + 1} 진입 ▶`;
+    } else {
+      modalTitle.textContent = `💥 공성 실패 (STAGE ${stage})`;
+      modalDesc.textContent = `탄환이 모두 소진되었습니다. 최종 점수 ${score.toLocaleString()}점 (최고 ${bestScore.toLocaleString()}점)`;
+      modalGuide.innerHTML = `• <b>팁</b>: ⚛️ 리액터 코어를 노리면 주변 구조물을 한꺼번에 무너뜨릴 수 있어요!`;
+      btnStart.textContent = `처음부터 다시 도전 ↺`;
+    }
+  }
+
+  // Physics & Loop
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.033, (now - lastT) / 1000);
+    lastT = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt) {
+    if (shake > 0) shake = Math.max(0, shake - dt * 32);
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > 16) p.trail.shift();
+
+      p.vx += wind * dt;
+      p.vy += GRAVITY * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // Ground bounce or stop
+      if (p.y + p.r >= GROUND_Y) {
+        p.y = GROUND_Y - p.r;
+        if (p.type === 'bomb') {
+          explode(p.x, p.y, 125, 105, '#ffbe0b');
+          projectiles.splice(i, 1);
+          continue;
+        }
+        p.vy = -p.vy * 0.45;
+        p.vx *= 0.72;
+        p.bounces++;
+        if (p.bounces > 2 || Math.hypot(p.vx, p.vy) < 95) {
+          spawnParticles(p.x, p.y, '#00f0ff', 6, 100);
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
+
+      if (p.x < -60 || p.x > W + 60 || p.y > H + 60) {
+        projectiles.splice(i, 1);
+        continue;
+      }
+
+      // Collide with targets
+      let removed = false;
+      for (const t of targets) {
+        if (t.hp <= 0) continue;
+        const dist = Math.hypot(p.x - t.x, p.y - t.y);
+        if (dist < p.r + t.r) {
+          if (p.type === 'bomb') {
+            explode(p.x, p.y, 130, 110, '#ffbe0b');
+            projectiles.splice(i, 1);
+            removed = true;
+            break;
+          } else {
+            damageTarget(t, 50);
+            if (p.type !== 'pierce') {
+              p.vx *= 0.6;
+              p.vy *= 0.6;
+            }
+          }
+        }
+      }
+      if (removed) continue;
+
+      // Collide with blocks
+      for (const b of blocks) {
+        if (b.hp <= 0) continue;
+        const nx = Math.max(b.x, Math.min(p.x, b.x + b.w));
+        const ny = Math.max(b.y, Math.min(p.y, b.y + b.h));
+        const dx = p.x - nx;
+        const dy = p.y - ny;
+        if (dx * dx + dy * dy < p.r * p.r) {
+          const speed = Math.hypot(p.vx, p.vy);
+          if (p.type === 'bomb') {
+            explode(p.x, p.y, 130, 115, '#ffbe0b');
+            projectiles.splice(i, 1);
+            removed = true;
+            break;
+          } else if (p.type === 'pierce') {
+            damageBlock(b, 65);
+            p.vx *= 0.85;
+            p.vy *= 0.85;
+          } else {
+            damageBlock(b, Math.max(24, speed * 0.085));
+            // Reflect
+            if (Math.abs(dx) > Math.abs(dy)) p.vx = -p.vx * 0.45;
+            else p.vy = -p.vy * 0.45;
+            p.x += (dx >= 0 ? 1 : -1) * 3;
+            p.y += (dy >= 0 ? 1 : -1) * 3;
+            p.bounces++;
+            if (p.bounces > 3 || speed < 110) {
+              projectiles.splice(i, 1);
+              removed = true;
+              break;
+            }
+          }
+        }
+      }
+      if (removed) continue;
+    }
+
+    // Simple gravity settling for blocks & targets
+    blocks = blocks.filter(b => b.hp > 0);
+    blocks.forEach(b => {
+      if (b.y + b.h < GROUND_Y) {
+        let supported = false;
+        for (const other of blocks) {
+          if (other === b) continue;
+          const overlapX = b.x < other.x + other.w - 4 && b.x + b.w > other.x + 4;
+          if (overlapX && Math.abs((b.y + b.h) - other.y) < 4) {
+            supported = true;
+            break;
+          }
+        }
+        if (!supported) {
+          b.vy += GRAVITY * dt;
+          b.y += b.vy * dt;
+          if (b.y + b.h >= GROUND_Y) {
+            b.y = GROUND_Y - b.h;
+            if (b.vy > 220) damageBlock(b, (b.vy - 180) * 0.14);
+            b.vy = 0;
+          }
+        } else {
+          b.vy = 0;
+        }
+      }
+    });
+
+    targets.forEach(t => {
+      if (t.hp <= 0) return;
+      t.pulse += dt * 4;
+      if (t.y + t.r < GROUND_Y) {
+        let supported = false;
+        for (const b of blocks) {
+          const overlapX = t.x + t.r * 0.6 > b.x && t.x - t.r * 0.6 < b.x + b.w;
+          if (overlapX && Math.abs((t.y + t.r) - b.y) < 5) {
+            supported = true;
+            break;
+          }
+        }
+        if (!supported) {
+          t.vy += GRAVITY * dt;
+          t.y += t.vy * dt;
+          if (t.y + t.r >= GROUND_Y) {
+            t.y = GROUND_Y - t.r;
+            if (t.vy > 200) damageTarget(t, (t.vy - 160) * 0.18);
+            t.vy = 0;
+          }
+        } else {
+          t.vy = 0;
+        }
+      }
+    });
+
+    // Particles & floats
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.life -= dt;
+      if (!pt.ring) {
+        pt.vy += GRAVITY * 0.5 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+      }
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      floats[i].y -= 36 * dt;
+      floats[i].life -= dt;
+      if (floats[i].life <= 0) floats.splice(i, 1);
+    }
+
+    // Check round transition
+    if (gameState === 'flying' && projectiles.length === 0) {
+      settleTimer += dt;
+      if (settleTimer > 0.55) {
+        settleTimer = 0;
+        const aliveTargets = targets.filter(t => t.hp > 0).length;
+        const totalAmmo = ammo.pulse + ammo.split + ammo.bomb + ammo.pierce;
+        if (aliveTargets === 0) {
+          gameState = 'clear';
+          showModal('clear');
+        } else if (totalAmmo === 0) {
+          gameState = 'fail';
+          showModal('fail');
+        } else {
+          gameState = 'aim';
+          autoSelectAmmo();
+          updateHUD();
+        }
+      }
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    const sx = shake ? (Math.random() - 0.5) * shake * scale : 0;
+    const sy = shake ? (Math.random() - 0.5) * shake * scale : 0;
+    ctx.translate(offsetX + sx, offsetY + sy);
+    ctx.scale(scale, scale);
+
+    // Stars & background grid
+    stars.forEach(s => {
+      ctx.fillStyle = `rgba(180, 220, 255, ${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); ctx.stroke();
+    }
+    for (let y = 0; y <= GROUND_Y; y += 64) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Ground
+    const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H);
+    grad.addColorStop(0, '#10243e');
+    grad.addColorStop(1, '#050814');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_Y);
+    ctx.lineTo(W, GROUND_Y);
+    ctx.stroke();
+
+    // Aim trajectory preview
+    if (gameState === 'aim') {
+      const mx = CANNON_X + Math.cos(aimAngle) * 42;
+      const my = CANNON_Y + Math.sin(aimAngle) * 42;
+      let vx = Math.cos(aimAngle) * aimPower;
+      let vy = Math.sin(aimAngle) * aimPower;
+      let px = mx, py = my;
+      for (let step = 0; step < 26; step++) {
+        const t = 0.045;
+        vx += wind * t;
+        vy += GRAVITY * t;
+        px += vx * t;
+        py += vy * t;
+        if (py > GROUND_Y) break;
+        ctx.fillStyle = `rgba(0, 240, 255, ${Math.max(0.08, 0.75 - step * 0.025)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(2, 4.5 - step * 0.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Cannon
+    ctx.save();
+    ctx.translate(CANNON_X, CANNON_Y);
+    ctx.rotate(aimAngle);
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-10, -11, 52, 22, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#ff007b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(CANNON_X, GROUND_Y - 12, 22, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Blocks
+    blocks.forEach(b => {
+      const ratio = Math.max(0.2, b.hp / b.maxHp);
+      ctx.save();
+      if (b.mat === 'glass') {
+        ctx.fillStyle = `rgba(0, 240, 255, ${0.22 + ratio * 0.25})`;
+        ctx.strokeStyle = '#00f0ff';
+      } else if (b.mat === 'steel') {
+        ctx.fillStyle = `rgba(100, 116, 139, ${0.45 + ratio * 0.35})`;
+        ctx.strokeStyle = '#cbd5e1';
+      } else if (b.mat === 'core') {
+        ctx.fillStyle = `rgba(255, 0, 123, 0.45)`;
+        ctx.strokeStyle = '#ffbe0b';
+      } else {
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.28 + ratio * 0.3})`;
+        ctx.strokeStyle = '#fbbf24';
+      }
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(b.x, b.y, b.w, b.h, 4);
+      ctx.fill();
+      ctx.stroke();
+      if (b.mat === 'core') {
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚛️', b.x + b.w * 0.5, b.y + b.h * 0.5);
+      }
+      ctx.restore();
+    });
+
+    // Targets (Cyber Drones)
+    targets.forEach(t => {
+      if (t.hp <= 0) return;
+      const glow = 1 + Math.sin(t.pulse) * 0.12;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(glow, glow);
+      ctx.fillStyle = 'rgba(255, 0, 123, 0.28)';
+      ctx.strokeStyle = '#ff007b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, t.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-5, -3, 3, 0, Math.PI * 2);
+      ctx.arc(5, -3, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffbe0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, 5);
+      ctx.lineTo(6, 5);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Projectiles
+    projectiles.forEach(p => {
+      p.trail.forEach((pt, idx) => {
+        ctx.fillStyle = `rgba(0, 240, 255, ${(idx / p.trail.length) * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, p.r * 0.6 * (idx / p.trail.length), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = p.type === 'bomb' ? '#ffbe0b' : p.type === 'pierce' ? '#ff007b' : '#00f0ff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    // Particles
+    particles.forEach(pt => {
+      const a = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      if (pt.ring) {
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * (1.2 - a * 0.5), 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Floating text
+    floats.forEach(f => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.life);
+      ctx.fillStyle = f.color;
+      ctx.font = '800 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
