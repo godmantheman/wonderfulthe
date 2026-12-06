@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>한옥 찻집: 다도 러시 (Hanok Tea House)</title>
+<style>
+  :root {
+    --hanji: #f6efe2;
+    --hanji-dark: #eadcc5;
+    --ink: #2f241d;
+    --ink-soft: #6e5a4b;
+    --wood: #7c5238;
+    --wood-dark: #4f3220;
+    --bamboo: #4d7c4f;
+    --bamboo-light: #72a36e;
+    --seal: #c94a38;
+    --gold: #d99b26;
+    --celadon: #5f9ea0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #2c211a;
+    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100%; max-width: 520px;
+    height: 100%; max-height: 900px;
+    background: var(--hanji);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #bg-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+  /* Header HUD */
+  .hud {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #eadcc5 0%, rgba(234,220,197,0.88) 100%);
+    border-bottom: 2px solid var(--wood);
+    gap: 8px;
+  }
+  .hud-box {
+    display: flex; flex-direction: column; align-items: center;
+    background: rgba(255,252,245,0.85);
+    border: 1.5px solid #c9b597;
+    border-radius: 10px;
+    padding: 4px 10px;
+    min-width: 68px;
+  }
+  .hud-label { font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+  .hud-val { font-size: 16px; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .hud-val.gold { color: #b7791f; }
+  .hud-val.time-low { color: var(--seal); animation: pulse 0.6s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+  .hearts { font-size: 16px; letter-spacing: 2px; }
+  .sound-btn {
+    background: rgba(255,252,245,0.9);
+    border: 1.5px solid #c9b597;
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Fever bar */
+  .fever-wrap {
+    position: relative; z-index: 2;
+    padding: 6px 14px 4px;
+    background: rgba(246,239,226,0.9);
+    border-bottom: 1px solid #d9c7ab;
+  }
+  .fever-top {
+    display: flex; justify-content: space-between; font-size: 11px; font-weight: 800;
+    color: var(--ink-soft); margin-bottom: 4px;
+  }
+  .fever-track {
+    width: 100%; height: 10px; background: #dfd1ba; border-radius: 99px; overflow: hidden;
+    border: 1px solid #c4b092;
+  }
+  .fever-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--bamboo), var(--gold), var(--seal));
+    transition: width 0.15s ease-out;
+  }
+  .fever-active .fever-fill {
+    background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+    animation: shimmer 0.8s linear infinite;
+  }
+  @keyframes shimmer { 0% { filter: brightness(1); } 50% { filter: brightness(1.3); } 100% { filter: brightness(1); } }
+
+  /* Customers area */
+  .customers-area {
+    position: relative; z-index: 2;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 12px 12px 8px;
+    align-items: stretch;
+  }
+  .seat {
+    position: relative;
+    background: rgba(255, 251, 244, 0.92);
+    border: 2px solid #ccb89a;
+    border-radius: 16px;
+    padding: 10px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    box-shadow: 0 4px 12px rgba(79,50,32,0.1);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .seat.empty {
+    background: rgba(234,220,197,0.4);
+    border-style: dashed;
+    cursor: default;
+    justify-content: center;
+    color: #a69278;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .seat.match-ready {
+    border-color: var(--bamboo);
+    box-shadow: 0 0 0 3px rgba(77,124,79,0.28), 0 8px 18px rgba(77,124,79,0.2);
+    transform: translateY(-3px);
+  }
+  .seat.vip {
+    background: linear-gradient(180deg, #fff9e6 0%, #fff3cc 100%);
+    border-color: var(--gold);
+  }
+  .seat-badge {
+    position: absolute; top: -8px; right: 8px;
+    background: var(--seal); color: #fff;
+    font-size: 10px; font-weight: 900;
+    padding: 2px 7px; border-radius: 99px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .seat.vip .seat-badge { background: var(--gold); color: #2f241d; }
+  .guest-avatar {
+    font-size: 42px;
+    line-height: 1.1;
+    margin-top: 2px;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,0.1));
+  }
+  .guest-name {
+    font-size: 11px; font-weight: 800; color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+  .order-bubble {
+    width: 100%;
+    background: #f3ead9;
+    border: 1.5px solid #d4c1a3;
+    border-radius: 12px;
+    padding: 6px 4px;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+    min-height: 52px; align-items: center;
+  }
+  .order-item {
+    font-size: 20px;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    background: #fffcf7;
+    border-radius: 8px;
+    border: 1px solid #dfd0b8;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .order-item.matched {
+    background: #d8f0d8;
+    border-color: var(--bamboo);
+    transform: scale(1.06);
+  }
+  .patience-wrap {
+    width: 100%; height: 7px; background: #e3d5be; border-radius: 99px; overflow: hidden;
+    margin-top: 6px;
+  }
+  .patience-bar {
+    height: 100%; width: 100%;
+    background: var(--bamboo);
+    transition: width 0.1s linear, background-color 0.2s;
+  }
+  .reward-tag {
+    font-size: 11px; font-weight: 800; color: #9c6514; margin-top: 4px;
+  }
+
+  /* Tray & Action Bar */
+  .tray-panel {
+    position: relative; z-index: 2;
+    background: linear-gradient(180deg, #8c5e3c 0%, #6d462b 100%);
+    border-top: 3px solid var(--wood-dark);
+    padding: 10px 12px;
+    color: #fff;
+  }
+  .tray-row {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tray-slots {
+    flex: 1;
+    min-height: 52px;
+    background: rgba(47,36,29,0.45);
+    border: 2px inset rgba(255,255,255,0.18);
+    border-radius: 12px;
+    padding: 6px 8px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .tray-placeholder {
+    font-size: 12px; color: rgba(255,248,235,0.65); font-weight: 600;
+  }
+  .tray-chip {
+    font-size: 22px;
+    width: 36px; height: 36px;
+    background: var(--hanji);
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    animation: popIn 0.12s ease-out;
+  }
+  @keyframes popIn { from { transform: scale(0.6); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+
+  .action-btns { display: flex; gap: 6px; }
+  .btn-clear {
+    background: #a8483b; color: #fff; border: none; border-radius: 10px;
+    padding: 10px 12px; font-size: 13px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 3px 0 #702a20;
+  }
+  .btn-clear:active { transform: translateY(2px); box-shadow: 0 1px 0 #702a20; }
+  .btn-serve {
+    background: linear-gradient(180deg, #6ba368 0%, #4b7d48 100%);
+    color: #fff; border: none; border-radius: 10px;
+    padding: 10px 16px; font-size: 14px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 3px 0 #2e522c;
+  }
+  .btn-serve:active { transform: translateY(2px); box-shadow: 0 1px 0 #2e522c; }
+
+  /* Ingredient buttons */
+  .ingredients {
+    position: relative; z-index: 2;
+    background: #e9dac0;
+    padding: 10px 10px 14px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    border-top: 2px solid #cbb696;
+  }
+  .ing-btn {
+    position: relative;
+    background: #fffcf5;
+    border: 2px solid #bfa684;
+    border-radius: 14px;
+    padding: 10px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #b89f7d;
+    transition: transform 0.08s;
+  }
+  .ing-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #b89f7d; }
+  .ing-emoji { font-size: 26px; line-height: 1; }
+  .ing-name { font-size: 11px; font-weight: 800; color: var(--ink); }
+  .ing-key {
+    position: absolute; top: 3px; left: 5px;
+    font-size: 9px; font-weight: 800; color: #9a856c;
+  }
+
+  /* Floating text */
+  .float-layer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 10; overflow: hidden;
+  }
+  .float-msg {
+    position: absolute;
+    font-size: 16px; font-weight: 900;
+    text-shadow: 0 2px 4px rgba(255,255,255,0.9);
+    animation: floatUp 0.85s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { transform: translate(-50%, 0) scale(0.85); opacity: 1; }
+    100% { transform: translate(-50%, -48px) scale(1.1); opacity: 0; }
+  }
+
+  /* Overlay screens */
+  .overlay {
+    position: absolute; inset: 0; z-index: 20;
+    background: rgba(47, 36, 29, 0.82);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%; max-width: 390px;
+    background: var(--hanji);
+    border: 3px solid var(--wood);
+    border-radius: 22px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+  }
+  .seal-mark {
+    display: inline-block;
+    border: 2px solid var(--seal);
+    color: var(--seal);
+    font-size: 11px; font-weight: 900;
+    padding: 2px 8px; border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .modal h1 { font-size: 24px; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 14px; }
+  .guide-box {
+    background: #efe3ce;
+    border: 1.5px solid #d0bc9d;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--ink);
+    text-align: left;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: #fffcf5; border: 1.5px solid #d4c1a3; border-radius: 12px; padding: 10px;
+  }
+  .stat-card .k { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+  .stat-card .v { font-size: 20px; color: var(--ink); font-weight: 900; margin-top: 2px; }
+  .start-btn {
+    width: 100%;
+    background: linear-gradient(180deg, #5f8e5d 0%, #446e42 100%);
+    color: #fff; border: none; border-radius: 14px;
+    padding: 14px; font-size: 17px; font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #2b4929;
+  }
+  .start-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b4929; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="hud">
+    <div class="hud-box">
+      <span class="hud-label">매출 (냥)</span>
+      <span class="hud-val gold" id="score-val">0</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">남은 시간</span>
+      <span class="hud-val" id="time-val">90</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">단골 인내</span>
+      <span class="hearts" id="hearts-val">❤️❤️❤️</span>
+    </div>
+    <div class="hud-box">
+      <span class="hud-label">최고</span>
+      <span class="hud-val" id="best-val">0</span>
+    </div>
+    <button class="sound-btn" id="sound-btn" title="소리 켜기/끄기">🔊</button>
+  </div>
+
+  <div class="fever-wrap" id="fever-wrap">
+    <div class="fever-top">
+      <span id="combo-label">콤보 0 · 평온한 다실</span>
+      <span id="fever-label">다도 피버 0%</span>
+    </div>
+    <div class="fever-track"><div class="fever-fill" id="fever-fill"></div></div>
+  </div>
+
+  <div class="customers-area" id="customers-area"></div>
+
+  <div class="tray-panel">
+    <div class="tray-row">
+      <div class="tray-slots" id="tray-slots">
+        <span class="tray-placeholder">아래 다과를 눌러 쟁반에 올리세요</span>
+      </div>
+      <div class="action-btns">
+        <button class="btn-clear" id="btn-clear" title="비우기 (Backspace)">비움</button>
+        <button class="btn-serve" id="btn-serve" title="서빙하기 (Space)">서빙 🛎️</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ingredients" id="ingredients-bar"></div>
+
+  <div class="float-layer" id="float-layer"></div>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal">
+      <div class="seal-mark">한옥 다실 · 20일 차</div>
+      <h1>🍵 한옥 찻집: 다도 러시</h1>
+      <p>고즈넉한 한옥 마루에 찾아온 손님들에게<br>따뜻한 차와 다과를 빠르게 내어드리세요!</p>
+      <div class="guide-box">
+        • <b>다과 담기</b>: 하단 5종 메뉴 탭 또는 키보드 <b>1 ~ 5</b><br>
+        • <b>서빙하기</b>: <b>서빙 🛎️ / Space</b> (또는 손님 카드 직접 터치)<br>
+        • <b>비우기</b>: <b>비움 / Backspace / R</b><br>
+        • <b>다도 피버</b>: 연속 서빙으로 100%가 되면 <b>10초간 점수 2배 &amp; 인내심 정지!</b>
+      </div>
+      <button class="start-btn" id="start-btn">찻집 문 열기 ▶</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="overlay hidden" id="end-overlay">
+    <div class="modal">
+      <div class="seal-mark" id="end-badge">영업 종료</div>
+      <h1 id="end-title">오늘의 장사 마감!</h1>
+      <p id="end-desc">고즈넉한 한옥 찻집에 웃음꽃이 피었습니다.</p>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="k">총 매출</div>
+          <div class="v" id="final-score">0 냥</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">최고 기록</div>
+          <div class="v" id="final-best">0 냥</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">서빙한 손님</div>
+          <div class="v" id="final-served">0 명</div>
+        </div>
+        <div class="stat-card">
+          <div class="k">최대 콤보</div>
+          <div class="v" id="final-combo">0</div>
+        </div>
+      </div>
+      <button class="start-btn" id="retry-btn">다시 영업하기 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const INGREDIENTS = [
+    { id: 'matcha', emoji: '🍵', name: '말차', key: '1' },
+    { id: 'yuja',   emoji: '🍋', name: '유자차', key: '2' },
+    { id: 'omija',  emoji: '🌺', name: '오미자', key: '3' },
+    { id: 'yakgwa', emoji: '🍯', name: '약과', key: '4' },
+    { id: 'tteok',  emoji: '🍡', name: '경단', key: '5' }
+  ];
+
+  const GUEST_TYPES = [
+    { emoji: '🐱', name: '삼색 고양이', vip: false },
+    { emoji: '🐰', name: '선비 토끼', vip: false },
+    { emoji: '🦉', name: '학자 부엉이', vip: false },
+    { emoji: '🐿️', name: '단골 다람쥐', vip: false },
+    { emoji: '🦊', name: '여우 도령', vip: false },
+    { emoji: '🐼', name: '유람 판다', vip: false },
+    { emoji: '👑', name: '왕실 어사', vip: true }
+  ];
+
+  const BEST_KEY = 'hanok_tea_rush_best_v1';
+
+  // Web Audio Pentatonic SFX
+  let audioCtx = null;
+  let soundOn = true;
+  const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, dur = 0.12, type = 'sine', vol = 0.14, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function sfxAdd(idx) {
+    playTone(PENTA[idx % PENTA.length], 0.11, 'triangle', 0.14);
+  }
+  function sfxServe(combo) {
+    const base = PENTA[Math.min(combo, PENTA.length - 1)];
+    playTone(base, 0.14, 'sine', 0.16, 0);
+    playTone(base * 1.25, 0.18, 'sine', 0.15, 0.06);
+  }
+  function sfxFever() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.18, 'triangle', 0.15, i * 0.07));
+  }
+  function sfxMiss() {
+    playTone(190, 0.18, 'sawtooth', 0.11, 0);
+    playTone(150, 0.22, 'sawtooth', 0.1, 0.09);
+  }
+
+  // Background Bamboo & Petals Canvas
+  const bgCanvas = document.getElementById('bg-canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const petals = Array.from({ length: 14 }, () => ({
+    x: Math.random(), y: Math.random(),
+    r: 3 + Math.random() * 4,
+    vx: -0.0004 - Math.random() * 0.0005,
+    vy: 0.0006 + Math.random() * 0.0008,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.03
+  }));
+
+  function resizeBg() {
+    const rect = bgCanvas.parentElement.getBoundingClientRect();
+    bgCanvas.width = rect.width;
+    bgCanvas.height = rect.height;
+  }
+  window.addEventListener('resize', resizeBg);
+  resizeBg();
+
+  function drawBg() {
+    const w = bgCanvas.width, h = bgCanvas.height;
+    bgCtx.clearRect(0, 0, w, h);
+    // Subtle lattice window lines
+    bgCtx.strokeStyle = 'rgba(124, 82, 56, 0.07)';
+    bgCtx.lineWidth = 1;
+    for (let x = 40; x < w; x += 56) {
+      bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+    }
+    for (let y = 40; y < h; y += 56) {
+      bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+    }
+    // Floating blossom petals
+    petals.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+      if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
+      if (p.x < -0.05) p.x = 1.05;
+      bgCtx.save();
+      bgCtx.translate(p.x * w, p.y * h);
+      bgCtx.rotate(p.rot);
+      bgCtx.fillStyle = state.feverTimer > 0 ? 'rgba(232, 108, 128, 0.45)' : 'rgba(201, 74, 56, 0.18)';
+      bgCtx.beginPath();
+      bgCtx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2);
+      bgCtx.fill();
+      bgCtx.restore();
+    });
+  }
+
+  // Game State
+  const state = {
+    running: false,
+    score: 0,
+    best: Number(localStorage.getItem(BEST_KEY) || 0),
+    timeLeft: 90,
+    hearts: 3,
+    combo: 0,
+    maxCombo: 0,
+    served: 0,
+    fever: 0,
+    feverTimer: 0,
+    tray: [],
+    seats: [null, null, null],
+    spawnCooldown: 0.4,
+    lastTick: 0
+  };
+
+  // DOM refs
+  const elScore = document.getElementById('score-val');
+  const elTime = document.getElementById('time-val');
+  const elHearts = document.getElementById('hearts-val');
+  const elBest = document.getElementById('best-val');
+  const elFeverWrap = document.getElementById('fever-wrap');
+  const elComboLabel = document.getElementById('combo-label');
+  const elFeverLabel = document.getElementById('fever-label');
+  const elFeverFill = document.getElementById('fever-fill');
+  const elCustomers = document.getElementById('customers-area');
+  const elTray = document.getElementById('tray-slots');
+  const elIngBar = document.getElementById('ingredients-bar');
+  const elFloat = document.getElementById('float-layer');
+  const elStartOverlay = document.getElementById('start-overlay');
+  const elEndOverlay = document.getElementById('end-overlay');
+
+  elBest.textContent = state.best;
+
+  // Build ingredient buttons
+  INGREDIENTS.forEach((ing, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'ing-btn';
+    btn.innerHTML = `<span class="ing-key">${ing.key}</span><span class="ing-emoji">${ing.emoji}</span><span class="ing-name">${ing.name}</span>`;
+    btn.addEventListener('click', () => addIngredient(ing.id, idx));
+    elIngBar.appendChild(btn);
+  });
+
+  function spawnFloat(text, xRatio, yRatio, color = '#2f241d') {
+    const wrapRect = elFloat.getBoundingClientRect();
+    const div = document.createElement('div');
+    div.className = 'float-msg';
+    div.textContent = text;
+    div.style.left = `${xRatio * wrapRect.width}px`;
+    div.style.top = `${yRatio * wrapRect.height}px`;
+    div.style.color = color;
+    elFloat.appendChild(div);
+    setTimeout(() => div.remove(), 860);
+  }
+
+  function makeOrder(elapsed) {
+    const isVip = Math.random() < (elapsed > 25 ? 0.18 : 0.08);
+    const base = isVip
+      ? GUEST_TYPES[GUEST_TYPES.length - 1]
+      : GUEST_TYPES[Math.floor(Math.random() * (GUEST_TYPES.length - 1))];
+    const minLen = elapsed > 45 ? 3 : 2;
+    const maxLen = isVip ? 4 : (elapsed > 25 ? 3 : 2);
+    const len = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
+    const items = [];
+    for (let i = 0; i < len; i++) {
+      items.push(INGREDIENTS[Math.floor(Math.random() * INGREDIENTS.length)].id);
+    }
+    const maxPatience = isVip ? 14 : Math.max(9.5, 14.5 - elapsed * 0.04);
+    return {
+      guest: base,
+      items,
+      patience: maxPatience,
+      maxPatience,
+      reward: (isVip ? 220 : 80) + len * 30
+    };
+  }
+
+  function countMap(arr) {
+    const m = {};
+    for (const x of arr) m[x] = (m[x] || 0) + 1;
+    return m;
+  }
+
+  function orderMatchesTray(order, tray) {
+    if (!order || order.items.length !== tray.length) return false;
+    const a = countMap(order.items);
+    const b = countMap(tray);
+    for (const k of Object.keys(a)) {
+      if (a[k] !== b[k]) return false;
+    }
+    return true;
+  }
+
+  function addIngredient(id, idx) {
+    if (!state.running) return;
+    if (state.tray.length >= 4) {
+      spawnFloat('쟁반이 가득 찼어요!', 0.5, 0.72, '#c94a38');
+      sfxMiss();
+      return;
+    }
+    state.tray.push(id);
+    sfxAdd(idx);
+    renderTray();
+    renderSeats();
+  }
+
+  function clearTray() {
+    if (!state.running || state.tray.length === 0) return;
+    state.tray = [];
+    renderTray();
+    renderSeats();
+  }
+
+  function serveSeat(preferredIdx = null) {
+    if (!state.running) return;
+    if (state.tray.length === 0) {
+      spawnFloat('먼저 다과를 담아 주세요!', 0.5, 0.72, '#8c5e3c');
+      return;
+    }
+    let targetIdx = -1;
+    if (preferredIdx !== null && state.seats[preferredIdx]) {
+      if (orderMatchesTray(state.seats[preferredIdx], state.tray)) {
+        targetIdx = preferredIdx;
+      }
+    } else {
+      // Find matching seat with lowest remaining patience
+      let minRatio = Infinity;
+      state.seats.forEach((s, i) => {
+        if (s && orderMatchesTray(s, state.tray)) {
+          const r = s.patience / s.maxPatience;
+          if (r < minRatio) { minRatio = r; targetIdx = i; }
+        }
+      });
+    }
+
+    if (targetIdx === -1) {
+      // Wrong order
+      state.combo = 0;
+      state.tray = [];
+      sfxMiss();
+      spawnFloat('주문이 달라요!', 0.5, 0.58, '#c94a38');
+      renderTray();
+      renderHud();
+      renderSeats();
+      return;
+    }
+
+    // Success!
+    const seat = state.seats[targetIdx];
+    state.combo += 1;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    state.served += 1;
+
+    const feverMult = state.feverTimer > 0 ? 2 : 1;
+    const comboBonus = Math.min(state.combo * 15, 150);
+    const gained = (seat.reward + comboBonus) * feverMult;
+    state.score += gained;
+
+    if (seat.guest.vip) {
+      state.timeLeft = Math.min(99, state.timeLeft + 4);
+      spawnFloat(`+${gained}냥 · ⏰+4초!`, (targetIdx + 0.5) / 3, 0.36, '#b7791f');
+    } else {
+      spawnFloat(`+${gained}냥 (${state.combo}콤보)`, (targetIdx + 0.5) / 3, 0.36, '#38763a');
+    }
+
+    if (state.feverTimer <= 0) {
+      state.fever = Math.min(100, state.fever + 20);
+      if (state.fever >= 100) {
+        state.feverTimer = 10;
+        sfxFever();
+        spawnFloat('🌸 다도 피버 타임! 2배 점수!', 0.5, 0.22, '#c94a38');
+      }
+    }
+
+    sfxServe(state.combo);
+    state.seats[targetIdx] = null;
+    state.tray = [];
+    state.spawnCooldown = Math.min(state.spawnCooldown, 0.35);
+
+    if (state.score > state.best) {
+      state.best = state.score;
+      localStorage.setItem(BEST_KEY, String(state.best));
+    }
+
+    renderTray();
+    renderHud();
+    renderSeats();
+  }
+
+  function renderTray() {
+    if (state.tray.length === 0) {
+      elTray.innerHTML = '<span class="tray-placeholder">아래 다과를 눌러 쟁반에 올리세요</span>';
+      return;
+    }
+    elTray.innerHTML = '';
+    state.tray.forEach(id => {
+      const ing = INGREDIENTS.find(x => x.id === id);
+      const chip = document.createElement('div');
+      chip.className = 'tray-chip';
+      chip.textContent = ing.emoji;
+      elTray.appendChild(chip);
+    });
+  }
+
+  function renderHud() {
+    elScore.textContent = state.score.toLocaleString();
+    elBest.textContent = state.best.toLocaleString();
+    const t = Math.ceil(state.timeLeft);
+    elTime.textContent = t;
+    elTime.className = 'hud-val' + (t <= 15 ? ' time-low' : '');
+    elHearts.textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🤍'.repeat(Math.max(0, 3 - state.hearts));
+
+    if (state.feverTimer > 0) {
+      elFeverWrap.classList.add('fever-active');
+      elComboLabel.textContent = `🌸 다도 피버! (콤보 ${state.combo})`;
+      elFeverLabel.textContent = `${state.feverTimer.toFixed(1)}초 남음 (2배)`;
+      elFeverFill.style.width = `${(state.feverTimer / 10) * 100}%`;
+    } else {
+      elFeverWrap.classList.remove('fever-active');
+      elComboLabel.textContent = state.combo > 0 ? `🔥 ${state.combo}연속 서빙!` : '콤보 0 · 평온한 다실';
+      elFeverLabel.textContent = `다도 피버 ${state.fever}%`;
+      elFeverFill.style.width = `${state.fever}%`;
+    }
+  }
+
+  function renderSeats() {
+    elCustomers.innerHTML = '';
+    const trayCount = countMap(state.tray);
+
+    state.seats.forEach((seat, idx) => {
+      const div = document.createElement('div');
+      if (!seat) {
+        div.className = 'seat empty';
+        div.textContent = '손님 기다리는 중…';
+        elCustomers.appendChild(div);
+        return;
+      }
+      const ready = orderMatchesTray(seat, state.tray);
+      div.className = 'seat' + (seat.guest.vip ? ' vip' : '') + (ready ? ' match-ready' : '');
+      div.addEventListener('click', () => serveSeat(idx));
+
+      // Check matched items
+      const tempCount = { ...trayCount };
+      const orderHtml = seat.items.map(id => {
+        const ing = INGREDIENTS.find(x => x.id === id);
+        let matched = false;
+        if (tempCount[id] > 0) {
+          tempCount[id] -= 1;
+          matched = true;
+        }
+        return `<span class="order-item${matched ? ' matched' : ''}">${ing.emoji}</span>`;
+      }).join('');
+
+      const ratio = Math.max(0, seat.patience / seat.maxPatience);
+      const barColor = ratio > 0.5 ? '#4d7c4f' : ratio > 0.25 ? '#d99b26' : '#c94a38';
+
+      div.innerHTML = `
+        ${seat.guest.vip ? '<div class="seat-badge">👑 귀빈 · +4초</div>' : (ready ? '<div class="seat-badge">서빙 가능!</div>' : '')}
+        <div class="guest-avatar">${seat.guest.emoji}</div>
+        <div class="guest-name">${seat.guest.name}</div>
+        <div class="order-bubble">${orderHtml}</div>
+        <div class="patience-wrap"><div class="patience-bar" style="width:${ratio * 100}%; background:${barColor}"></div></div>
+        <div class="reward-tag">${seat.reward}냥</div>
+      `;
+      elCustomers.appendChild(div);
+    });
+  }
+
+  function endGame(reason) {
+    state.running = false;
+    document.getElementById('end-badge').textContent = reason === 'hearts' ? '단골 실망' : '영업 종료';
+    document.getElementById('end-title').textContent = reason === 'hearts' ? '손님이 모두 떠났어요!' : '오늘의 장사 마감!';
+    document.getElementById('final-score').textContent = `${state.score.toLocaleString()} 냥`;
+    document.getElementById('final-best').textContent = `${state.best.toLocaleString()} 냥`;
+    document.getElementById('final-served').textContent = `${state.served} 명`;
+    document.getElementById('final-combo').textContent = `${state.maxCombo} 콤보`;
+    elEndOverlay.classList.remove('hidden');
+  }
+
+  function startGame() {
+    ensureAudio();
+    state.running = true;
+    state.score = 0;
+    state.timeLeft = 90;
+    state.hearts = 3;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.served = 0;
+    state.fever = 0;
+    state.feverTimer = 0;
+    state.tray = [];
+    state.seats = [makeOrder(0), makeOrder(0), null];
+    state.spawnCooldown = 1.2;
+    state.lastTick = performance.now();
+
+    elStartOverlay.classList.add('hidden');
+    elEndOverlay.classList.add('hidden');
+    renderTray();
+    renderHud();
+    renderSeats();
+    requestAnimationFrame(loop);
+  }
+
+  function loop(now) {
+    drawBg();
+    if (!state.running) return;
+    const dt = Math.min(0.1, (now - state.lastTick) / 1000);
+    state.lastTick = now;
+
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      renderHud();
+      endGame('time');
+      return;
+    }
+
+    if (state.feverTimer > 0) {
+      state.feverTimer = Math.max(0, state.feverTimer - dt);
+      if (state.feverTimer === 0) state.fever = 0;
+    }
+
+    // Spawn guests
+    const elapsed = 90 - state.timeLeft;
+    state.spawnCooldown -= dt;
+    if (state.spawnCooldown <= 0) {
+      const emptyIdxs = state.seats.map((s, i) => (s === null ? i : -1)).filter(i => i >= 0);
+      if (emptyIdxs.length > 0) {
+        const pick = emptyIdxs[Math.floor(Math.random() * emptyIdxs.length)];
+        state.seats[pick] = makeOrder(elapsed);
+      }
+      state.spawnCooldown = Math.max(1.1, 2.3 - elapsed * 0.012);
+    }
+
+    // Update patience (frozen during fever)
+    let seatsChanged = false;
+    if (state.feverTimer <= 0) {
+      state.seats.forEach((s, i) => {
+        if (!s) return;
+        s.patience -= dt;
+        if (s.patience <= 0) {
+          state.seats[i] = null;
+          state.hearts -= 1;
+          state.combo = 0;
+          sfxMiss();
+          spawnFloat('손님이 떠났어요 💔', (i + 0.5) / 3, 0.4, '#c94a38');
+          seatsChanged = true;
+        }
+      });
+    }
+
+    if (state.hearts <= 0) {
+      renderHud();
+      renderSeats();
+      endGame('hearts');
+      return;
+    }
+
+    renderHud();
+    if (seatsChanged || Math.floor((now) / 100) !== Math.floor((now - dt * 1000) / 100)) {
+      renderSeats();
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Idle background loop before start
+  function idleLoop() {
+    if (!state.running) {
+      drawBg();
+      requestAnimationFrame(idleLoop);
+    }
+  }
+  idleLoop();
+
+  // Controls
+  document.getElementById('start-btn').addEventListener('click', startGame);
+  document.getElementById('retry-btn').addEventListener('click', startGame);
+  document.getElementById('btn-clear').addEventListener('click', clearTray);
+  document.getElementById('btn-serve').addEventListener('click', () => serveSeat(null));
+  document.getElementById('sound-btn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    document.getElementById('sound-btn').textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!state.running) {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        startGame();
+      }
+      return;
+    }
+    const idx = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+    if (idx !== -1) {
+      e.preventDefault();
+      addIngredient(INGREDIENTS[idx].id, idx);
+      return;
+    }
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      serveSeat(null);
+    } else if (e.code === 'Backspace' || e.code === 'KeyR') {
+      e.preventDefault();
+      clearTray();
+    }
+  });
+})();
+</script>
+</body>
+</html>
