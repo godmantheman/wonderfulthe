@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>던전 스위퍼: 보물 지도 (Dungeon Sweeper)</title>
+<style>
+  :root {
+    --bg-dark: #231912;
+    --parchment: #f4e6cc;
+    --parchment-deep: #e6d1aa;
+    --parchment-border: #b8945e;
+    --wood-dark: #3b2618;
+    --wood-mid: #5a3a24;
+    --wood-light: #7c5234;
+    --gold: #d99b26;
+    --gold-bright: #ffd166;
+    --ink: #2c1e14;
+    --ink-soft: #6b523e;
+    --crimson: #b83227;
+    --emerald: #2d7d46;
+    --sapphire: #2660a4;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 25%, #3d2a1c 0%, #1d140e 100%);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    max-height: 860px;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 12px;
+    gap: 8px;
+    position: relative;
+  }
+
+  /* 상단 양피지 HUD */
+  .hud-board {
+    background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-deep) 100%);
+    border: 3px solid var(--wood-light);
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stat-pill {
+    background: rgba(59, 38, 24, 0.08);
+    border: 1.5px solid rgba(184, 148, 94, 0.55);
+    border-radius: 10px;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 56px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    letter-spacing: 0.4px;
+  }
+
+  .stat-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+
+  .hp-hearts {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 15px;
+  }
+
+  .btn-icon {
+    background: var(--wood-mid);
+    color: var(--parchment);
+    border: 2px solid var(--wood-light);
+    border-radius: 10px;
+    width: 36px;
+    height: 36px;
+    font-size: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+  .btn-icon:active { transform: scale(0.94); }
+
+  /* 보조 상태 바 */
+  .sub-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+    color: var(--parchment);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .sub-badge {
+    background: rgba(244, 230, 204, 0.12);
+    border: 1px solid rgba(217, 155, 38, 0.45);
+    border-radius: 999px;
+    padding: 3px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* 메인 보드 (양피지 지도 프레임) */
+  .board-frame {
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(160deg, #ecd8b4 0%, #dfc494 100%);
+    border: 4px solid var(--wood-mid);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(139, 98, 48, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .grid-wrap {
+    width: 100%;
+    max-width: 410px;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    gap: 4px;
+    position: relative;
+  }
+
+  .tile {
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: clamp(15px, 4.4vw, 21px);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s ease, background 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .tile.closed {
+    background: linear-gradient(145deg, #8b6a47 0%, #6b4e31 100%);
+    border: 2px solid #a8835a;
+    box-shadow: 0 3px 0 #47321d, inset 0 1px 1px rgba(255, 240, 210, 0.3);
+    color: #fff6e5;
+  }
+  .tile.closed:hover {
+    filter: brightness(1.06);
+  }
+  .tile.closed:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #47321d;
+  }
+
+  .tile.flagged {
+    background: linear-gradient(145deg, #9c5b38 0%, #733c20 100%);
+    border: 2px solid #d99b26;
+    box-shadow: 0 3px 0 #472413;
+  }
+
+  .tile.revealed {
+    background: rgba(249, 240, 222, 0.88);
+    border: 1.5px solid rgba(184, 148, 94, 0.55);
+    box-shadow: inset 0 2px 4px rgba(107, 82, 62, 0.14);
+  }
+
+  .tile.revealed.monster-hit {
+    background: #f5d0cb;
+    border-color: #b83227;
+  }
+
+  .tile.revealed.treasure {
+    background: linear-gradient(145deg, #fff5d6, #fce39d);
+    border-color: #d99b26;
+  }
+
+  .tile.cursor {
+    outline: 3px solid var(--gold-bright);
+    outline-offset: -2px;
+    z-index: 2;
+  }
+
+  .tile.peek-flash {
+    animation: peekPulse 0.7s ease;
+  }
+
+  @keyframes peekPulse {
+    0% { box-shadow: 0 0 0 0 rgba(38, 96, 164, 0.8); }
+    50% { box-shadow: 0 0 16px 4px rgba(38, 96, 164, 0.7); }
+    100% { box-shadow: none; }
+  }
+
+  .n1 { color: #2660a4; }
+  .n2 { color: #2d7d46; }
+  .n3 { color: #b83227; }
+  .n4 { color: #5f3d8c; }
+  .n5 { color: #8c4318; }
+  .n6 { color: #197278; }
+  .n7 { color: #3a2b20; }
+  .n8 { color: #6c6c6c; }
+
+  /* 하단 도구 컨트롤 바 */
+  .controls-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  .tool-btn {
+    background: linear-gradient(180deg, #5a3a24 0%, #3d2616 100%);
+    color: var(--parchment);
+    border: 2px solid var(--wood-light);
+    border-radius: 12px;
+    padding: 10px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .tool-btn:active { transform: scale(0.96); }
+
+  .tool-btn.active {
+    background: linear-gradient(180deg, #e0a738 0%, #b87b16 100%);
+    color: #23170c;
+    border-color: #ffe29a;
+    box-shadow: 0 0 14px rgba(255, 209, 102, 0.4);
+  }
+
+  .tool-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* 플로팅 토스트 */
+  .toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(35, 25, 18, 0.92);
+    color: var(--gold-bright);
+    border: 1.5px solid var(--gold);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 20;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* 오버레이 모달 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(24, 16, 10, 0.82);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 30;
+  }
+  .overlay.hidden { display: none; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 380px;
+    background: linear-gradient(180deg, var(--parchment) 0%, #e5cda2 100%);
+    border: 4px solid var(--wood-mid);
+    border-radius: 18px;
+    padding: 20px 18px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+    text-align: center;
+    color: var(--ink);
+  }
+
+  .modal-icon {
+    font-size: 42px;
+    margin-bottom: 4px;
+  }
+
+  .modal-card h1, .modal-card h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--wood-dark);
+  }
+
+  .modal-card p {
+    margin: 0 0 12px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  .guide-list {
+    background: rgba(59, 38, 24, 0.08);
+    border: 1.5px solid rgba(184, 148, 94, 0.55);
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 12.5px;
+    line-height: 1.55;
+    margin-bottom: 16px;
+    color: var(--ink);
+  }
+
+  .primary-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 12px;
+    border: 2px solid #ffe29a;
+    background: linear-gradient(180deg, #e0a738 0%, #b87b16 100%);
+    color: #23170c;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+  }
+  .primary-btn:active { transform: scale(0.97); }
+
+  .hint-footer {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(244, 230, 204, 0.72);
+  }
+
+  .shake {
+    animation: shakeAnim 0.28s ease;
+  }
+  @keyframes shakeAnim {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <!-- 상단 HUD -->
+  <div class="hud-board">
+    <div class="hud-group">
+      <div class="stat-pill">
+        <span class="stat-label">지하 층수</span>
+        <span class="stat-val" id="floorVal">B1</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">점수</span>
+        <span class="stat-val" id="scoreVal">0</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label">최고</span>
+        <span class="stat-val" id="bestVal">0</span>
+      </div>
+    </div>
+    <div class="hud-group">
+      <div class="hp-hearts" id="hpHearts" aria-label="체력">❤️❤️❤️</div>
+      <button class="btn-icon" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <!-- 보조 상태 바 -->
+  <div class="sub-bar">
+    <span class="sub-badge">👾 남은 몬스터: <strong id="monstersLeft">0</strong></span>
+    <span class="sub-badge">🚩 깃발: <strong id="flagsUsed">0</strong></span>
+    <span class="sub-badge">💎 보물: <strong id="gemsCount">0</strong></span>
+  </div>
+
+  <!-- 메인 8x8 양피지 보드 -->
+  <div class="board-frame" id="boardFrame">
+    <div class="toast" id="toast"></div>
+    <div class="grid-wrap" id="grid"></div>
+  </div>
+
+  <!-- 하단 조작 도구 -->
+  <div class="controls-bar">
+    <button class="tool-btn active" id="modeDigBtn">⛏️ 타일 열기</button>
+    <button class="tool-btn" id="modeFlagBtn">🚩 몬스터 표시</button>
+    <button class="tool-btn" id="orbBtn">🔮 투시경 (<span id="orbCount">1</span>)</button>
+  </div>
+
+  <div class="hint-footer">
+    숫자를 다시 누르면 깃발 맞춘 주변 안전칸을 한 번에 열어요 · PC: 방향키 + Space(열기) / F(깃발) / Q(투시경)
+  </div>
+
+  <!-- 시작 / 결과 오버레이 -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal-card">
+      <div class="modal-icon">🗺️</div>
+      <h1>던전 스위퍼: 보물 지도</h1>
+      <p>고대 양피지 지도 아래 숨은 몬스터를 피해 안전 구역을 모두 열고 보물을 모으세요!</p>
+      <div class="guide-list">
+        • <strong>숫자(1~8)</strong>: 주변 8칸에 숨은 몬스터 수<br/>
+        • <strong>⛏️ 열기 / 🚩 깃발</strong>: 우클릭이나 길게 눌러도 깃발 표시 가능!<br/>
+        • <strong>💎 보물 &amp; 🧪 물약</strong>: 보너스 점수 및 체력(+1 ❤️) 회복<br/>
+        • <strong>🔮 마법 투시경</strong>: 닫힌 3×3 구역의 몬스터를 안전하게 스캔!
+      </div>
+      <button class="primary-btn" id="startBtn">탐험 시작 ▶</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal-card">
+      <div class="modal-icon" id="endIcon">💀</div>
+      <h2 id="endTitle">탐험 종료!</h2>
+      <p id="endDesc">몬스터의 습격으로 체력이 모두 소진되었습니다.</p>
+      <div class="guide-list" id="endStats"></div>
+      <button class="primary-btn" id="restartBtn">다시 탐험하기 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const SIZE = 8;
+  const BEST_KEY = 'dungeon_sweeper_best_v1';
+
+  // Web Audio API (따뜻한 판타지 하프/마림바풍 효과음)
+  let audioCtx = null;
+  let soundOn = true;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, dur = 0.1, type = 'triangle', vol = 0.14, delay = 0) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  const sfx = {
+    open() { playTone(523.25, 0.09, 'triangle', 0.12); },
+    cascade() {
+      [523.25, 659.25, 783.99].forEach((f, i) => playTone(f, 0.12, 'triangle', 0.11, i * 0.04));
+    },
+    flag() { playTone(440, 0.08, 'sine', 0.1); },
+    treasure() {
+      [659.25, 880, 1046.5].forEach((f, i) => playTone(f, 0.16, 'sine', 0.13, i * 0.05));
+    },
+    potion() {
+      [440, 554.37, 659.25].forEach((f, i) => playTone(f, 0.15, 'triangle', 0.12, i * 0.05));
+    },
+    orb() {
+      [392, 587.33, 783.99, 987.77].forEach((f, i) => playTone(f, 0.18, 'sine', 0.12, i * 0.05));
+    },
+    hit() {
+      playTone(170, 0.2, 'sawtooth', 0.14);
+      playTone(125, 0.26, 'sawtooth', 0.12, 0.08);
+    },
+    clear() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.15, i * 0.07));
+    },
+    gameover() {
+      [293.66, 261.63, 220, 174.61].forEach((f, i) => playTone(f, 0.24, 'sawtooth', 0.11, i * 0.1));
+    }
+  };
+
+  // 게임 상태
+  let floor = 1;
+  let score = 0;
+  let best = Number(localStorage.getItem(BEST_KEY) || 0);
+  let hp = 3;
+  const maxHp = 4;
+  let orbs = 1;
+  let gems = 0;
+  let mode = 'dig'; // 'dig' | 'flag' | 'orb'
+  let board = [];
+  let firstClick = true;
+  let gameOver = false;
+  let cursor = { r: 3, c: 3 };
+  let totalMonsters = 0;
+  let clearedMonsters = 0;
+
+  const MONSTER_ICONS = ['👾', '💀', '🕷️', '🐉'];
+
+  // DOM
+  const gridEl = document.getElementById('grid');
+  const floorVal = document.getElementById('floorVal');
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const hpHearts = document.getElementById('hpHearts');
+  const monstersLeftEl = document.getElementById('monstersLeft');
+  const flagsUsedEl = document.getElementById('flagsUsed');
+  const gemsCountEl = document.getElementById('gemsCount');
+  const orbCountEl = document.getElementById('orbCount');
+  const modeDigBtn = document.getElementById('modeDigBtn');
+  const modeFlagBtn = document.getElementById('modeFlagBtn');
+  const orbBtn = document.getElementById('orbBtn');
+  const soundBtn = document.getElementById('soundBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  const boardFrame = document.getElementById('boardFrame');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1700);
+  }
+
+  function neighbors(r, c) {
+    const list = [];
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) list.push([nr, nc]);
+      }
+    }
+    return list;
+  }
+
+  function initFloor(newRun = false) {
+    if (newRun) {
+      floor = 1;
+      score = 0;
+      hp = 3;
+      orbs = 1;
+      gems = 0;
+      gameOver = false;
+    }
+    firstClick = true;
+    clearedMonsters = 0;
+    totalMonsters = Math.min(20, 8 + (floor - 1) * 2);
+    mode = 'dig';
+    board = Array.from({ length: SIZE }, () =>
+      Array.from({ length: SIZE }, () => ({
+        monster: false,
+        monsterIcon: '👾',
+        bonus: null, // 'gem' | 'potion' | 'orb'
+        adj: 0,
+        revealed: false,
+        flagged: false,
+        hit: false
+      }))
+    );
+    render();
+    updateHUD();
+  }
+
+  function populateBoard(safeR, safeC) {
+    const safeSet = new Set([`${safeR},${safeC}`]);
+    neighbors(safeR, safeC).forEach(([nr, nc]) => safeSet.add(`${nr},${nc}`));
+
+    const candidates = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!safeSet.has(`${r},${c}`)) candidates.push([r, c]);
+      }
+    }
+
+    // 셔플
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    for (let i = 0; i < totalMonsters && i < candidates.length; i++) {
+      const [r, c] = candidates[i];
+      board[r][c].monster = true;
+      board[r][c].monsterIcon = MONSTER_ICONS[Math.floor(Math.random() * Math.min(MONSTER_ICONS.length, 1 + Math.ceil(floor / 2)))];
+    }
+
+    // 보너스 아이템 (보물💎 2~3개, 물약🧪 1개, 투시경🔮 가끔 1개)
+    const safeCells = [];
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!board[r][c].monster && !(r === safeR && c === safeC)) safeCells.push([r, c]);
+      }
+    }
+    for (let i = safeCells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [safeCells[i], safeCells[j]] = [safeCells[j], safeCells[i]];
+    }
+    let idx = 0;
+    const gemTotal = 3;
+    for (let g = 0; g < gemTotal && idx < safeCells.length; g++, idx++) {
+      const [r, c] = safeCells[idx];
+      board[r][c].bonus = 'gem';
+    }
+    if (floor % 2 === 0 && idx < safeCells.length) {
+      const [r, c] = safeCells[idx++];
+      board[r][c].bonus = 'potion';
+    }
+    if (floor % 3 === 0 && idx < safeCells.length) {
+      const [r, c] = safeCells[idx++];
+      board[r][c].bonus = 'orb';
+    }
+
+    // 인접 몬스터 수 계산
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c].monster) continue;
+        board[r][c].adj = neighbors(r, c).filter(([nr, nc]) => board[nr][nc].monster).length;
+      }
+    }
+  }
+
+  function addScore(pts) {
+    score += pts;
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+  }
+
+  function revealCell(r, c) {
+    if (gameOver) return;
+    const cell = board[r][c];
+    if (cell.flagged || cell.revealed) return;
+
+    if (firstClick) {
+      firstClick = false;
+      populateBoard(r, c);
+    }
+
+    if (cell.monster) {
+      cell.revealed = true;
+      cell.hit = true;
+      clearedMonsters++;
+      hp = Math.max(0, hp - 1);
+      sfx.hit();
+      boardFrame.classList.remove('shake');
+      void boardFrame.offsetWidth;
+      boardFrame.classList.add('shake');
+      showToast(`${cell.monsterIcon} 매복 몬스터! 체력 -1`);
+      if (hp <= 0) {
+        triggerGameOver();
+        return;
+      }
+      render();
+      updateHUD();
+      checkFloorClear();
+      return;
+    }
+
+    // Flood fill 안전 개방
+    const stack = [[r, c]];
+    let openedCount = 0;
+    while (stack.length) {
+      const [cr, cc] = stack.pop();
+      const cur = board[cr][cc];
+      if (cur.revealed || cur.flagged || cur.monster) continue;
+      cur.revealed = true;
+      openedCount++;
+      addScore(10);
+
+      if (cur.bonus === 'gem') {
+        gems++;
+        addScore(120);
+        sfx.treasure();
+        showToast('💎 고대 보물 발견! +120점');
+      } else if (cur.bonus === 'potion') {
+        if (hp < maxHp) {
+          hp++;
+          showToast('🧪 치유 물약! 체력 +1 ❤️');
+        } else {
+          addScore(80);
+          showToast('🧪 물약 보너스! +80점');
+        }
+        sfx.potion();
+      } else if (cur.bonus === 'orb') {
+        orbs++;
+        showToast('🔮 마법 투시경 +1 획득!');
+        sfx.orb();
+      }
+
+      if (cur.adj === 0) {
+        neighbors(cr, cc).forEach(([nr, nc]) => {
+          if (!board[nr][nc].revealed && !board[nr][nc].flagged) stack.push([nr, nc]);
+        });
+      }
+    }
+
+    if (openedCount >= 5) sfx.cascade();
+    else if (openedCount > 0) sfx.open();
+
+    render();
+    updateHUD();
+    checkFloorClear();
+  }
+
+  function chordReveal(r, c) {
+    const cell = board[r][c];
+    if (!cell.revealed || cell.adj === 0) return;
+    const nbrs = neighbors(r, c);
+    const flaggedOrHit = nbrs.filter(([nr, nc]) => board[nr][nc].flagged || (board[nr][nc].revealed && board[nr][nc].hit)).length;
+    if (flaggedOrHit === cell.adj) {
+      nbrs.forEach(([nr, nc]) => {
+        if (!board[nr][nc].revealed && !board[nr][nc].flagged) {
+          revealCell(nr, nc);
+        }
+      });
+    }
+  }
+
+  function toggleFlag(r, c) {
+    if (gameOver || firstClick) {
+      if (firstClick) showToast('첫 칸을 먼저 열어 지도를 밝혀주세요!');
+      return;
+    }
+    const cell = board[r][c];
+    if (cell.revealed) return;
+    cell.flagged = !cell.flagged;
+    sfx.flag();
+    render();
+    updateHUD();
+  }
+
+  function useOrbAt(r, c) {
+    if (gameOver || orbs <= 0) return;
+    if (firstClick) {
+      firstClick = false;
+      populateBoard(r, c);
+    }
+    orbs--;
+    mode = 'dig';
+    sfx.orb();
+    let marked = 0;
+    const targets = [[r, c], ...neighbors(r, c)];
+    targets.forEach(([tr, tc]) => {
+      const t = board[tr][tc];
+      if (t.revealed) return;
+      if (t.monster) {
+        if (!t.flagged) {
+          t.flagged = true;
+          marked++;
+        }
+      } else {
+        revealCell(tr, tc);
+      }
+    });
+    showToast(`🔮 투시경 스캔 완료! 몬스터 ${marked}마리 표시`);
+    render();
+    updateHUD();
+    checkFloorClear();
+  }
+
+  function checkFloorClear() {
+    if (gameOver) return;
+    let unrevealedSafe = 0;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (!board[r][c].monster && !board[r][c].revealed) unrevealedSafe++;
+      }
+    }
+    if (unrevealedSafe === 0) {
+      const clearBonus = floor * 150 + hp * 50;
+      addScore(clearBonus);
+      sfx.clear();
+      floor++;
+      if (floor % 2 === 1) orbs++;
+      showToast(`✨ B${floor - 1} 클리어! +${clearBonus}점 · B${floor} 진입!`);
+      setTimeout(() => {
+        if (!gameOver) initFloor(false);
+      }, 900);
+    }
+  }
+
+  function triggerGameOver() {
+    gameOver = true;
+    sfx.gameover();
+    // 모든 몬스터 공개
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c].monster) board[r][c].revealed = true;
+      }
+    }
+    render();
+    updateHUD();
+    document.getElementById('endIcon').textContent = '💀';
+    document.getElementById('endTitle').textContent = '탐험 종료!';
+    document.getElementById('endDesc').textContent = `지하 B${floor}층에서 체력이 다했어요.`;
+    document.getElementById('endStats').innerHTML =
+      `• 도달 층수: <strong>B${floor}</strong><br/>• 최종 점수: <strong>${score.toLocaleString()}점</strong> (최고 ${best.toLocaleString()}점)<br/>• 획득 보물: <strong>💎 ${gems}개</strong>`;
+    endOverlay.classList.remove('hidden');
+  }
+
+  function handleTileAction(r, c) {
+    cursor = { r, c };
+    if (gameOver) return;
+    const cell = board[r][c];
+    if (mode === 'orb') {
+      useOrbAt(r, c);
+      return;
+    }
+    if (mode === 'flag') {
+      toggleFlag(r, c);
+      return;
+    }
+    if (cell.revealed) {
+      chordReveal(r, c);
+    } else {
+      revealCell(r, c);
+    }
+  }
+
+  function updateHUD() {
+    floorVal.textContent = `B${floor}`;
+    scoreVal.textContent = score.toLocaleString();
+    bestVal.textContent = best.toLocaleString();
+    hpHearts.textContent = '❤️'.repeat(hp) + '🖤'.repeat(Math.max(0, 3 - hp));
+
+    let flags = 0;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (board[r][c].flagged) flags++;
+      }
+    }
+    const remaining = Math.max(0, totalMonsters - clearedMonsters - flags);
+    monstersLeftEl.textContent = remaining;
+    flagsUsedEl.textContent = flags;
+    gemsCountEl.textContent = gems;
+    orbCountEl.textContent = orbs;
+
+    modeDigBtn.classList.toggle('active', mode === 'dig');
+    modeFlagBtn.classList.toggle('active', mode === 'flag');
+    orbBtn.classList.toggle('active', mode === 'orb');
+    orbBtn.disabled = orbs <= 0;
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const cell = board[r][c];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tile';
+        btn.dataset.r = r;
+        btn.dataset.c = c;
+
+        if (r === cursor.r && c === cursor.c) btn.classList.add('cursor');
+
+        if (!cell.revealed) {
+          if (cell.flagged) {
+            btn.classList.add('flagged');
+            btn.textContent = '🚩';
+          } else {
+            btn.classList.add('closed');
+          }
+        } else {
+          btn.classList.add('revealed');
+          if (cell.monster) {
+            if (cell.hit) btn.classList.add('monster-hit');
+            btn.textContent = cell.monsterIcon;
+          } else if (cell.bonus === 'gem') {
+            btn.classList.add('treasure');
+            btn.textContent = '💎';
+          } else if (cell.bonus === 'potion') {
+            btn.classList.add('treasure');
+            btn.textContent = '🧪';
+          } else if (cell.bonus === 'orb') {
+            btn.classList.add('treasure');
+            btn.textContent = '🔮';
+          } else if (cell.adj > 0) {
+            btn.classList.add(`n${cell.adj}`);
+            btn.textContent = String(cell.adj);
+          }
+        }
+
+        // 좌클릭/터치 & 우클릭 깃발 & 모바일 길게 누르기 깃발
+        let longPressTimer = null;
+        let longPressed = false;
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.button === 2) return;
+          longPressed = false;
+          longPressTimer = setTimeout(() => {
+            longPressed = true;
+            toggleFlag(r, c);
+          }, 380);
+        });
+        btn.addEventListener('pointerup', () => clearTimeout(longPressTimer));
+        btn.addEventListener('pointerleave', () => clearTimeout(longPressTimer));
+        btn.addEventListener('click', () => {
+          if (longPressed) return;
+          handleTileAction(r, c);
+        });
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          toggleFlag(r, c);
+        });
+
+        gridEl.appendChild(btn);
+      }
+    }
+  }
+
+  // 버튼 이벤트
+  modeDigBtn.addEventListener('click', () => { mode = 'dig'; updateHUD(); });
+  modeFlagBtn.addEventListener('click', () => { mode = 'flag'; updateHUD(); });
+  orbBtn.addEventListener('click', () => {
+    if (orbs <= 0) return;
+    mode = mode === 'orb' ? 'dig' : 'orb';
+    if (mode === 'orb') showToast('🔮 스캔할 칸을 선택하세요!');
+    updateHUD();
+  });
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  startBtn.addEventListener('click', () => {
+    ensureAudio();
+    startOverlay.classList.add('hidden');
+    initFloor(true);
+  });
+
+  restartBtn.addEventListener('click', () => {
+    ensureAudio();
+    endOverlay.classList.add('hidden');
+    initFloor(true);
+  });
+
+  // 키보드 지원
+  window.addEventListener('keydown', (e) => {
+    if (!startOverlay.classList.contains('hidden')) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        startBtn.click();
+      }
+      return;
+    }
+    if (!endOverlay.classList.contains('hidden')) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        restartBtn.click();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      e.preventDefault();
+      cursor.r = (cursor.r + SIZE - 1) % SIZE;
+      render();
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      cursor.r = (cursor.r + 1) % SIZE;
+      render();
+    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      cursor.c = (cursor.c + SIZE - 1) % SIZE;
+      render();
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      cursor.c = (cursor.c + 1) % SIZE;
+      render();
+    } else if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      handleTileAction(cursor.r, cursor.c);
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      toggleFlag(cursor.r, cursor.c);
+    } else if (e.key === 'q' || e.key === 'Q') {
+      e.preventDefault();
+      if (orbs > 0) useOrbAt(cursor.r, cursor.c);
+    }
+  });
+
+  initFloor(true);
+})();
+</script>
+</body>
+</html>
