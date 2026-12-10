@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>스카이라인 스태커: 모던 타워 (Skyline Stacker)</title>
+<style>
+  :root {
+    --bg-top: #f4efe6;
+    --bg-bot: #e6dfd3;
+    --card-bg: rgba(255, 252, 247, 0.88);
+    --text-main: #2c2a29;
+    --text-sub: #6b6560;
+    --accent: #d96b43;
+    --accent-2: #2f6f6d;
+    --gold: #e09f3e;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+    color: var(--text-main);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #game-wrap {
+    position: relative; width: 100%; max-width: 520px; height: 100%; max-height: 860px;
+    display: flex; flex-direction: column; padding: 12px; gap: 10px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    z-index: 5;
+  }
+  .hud-group {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card-bg); border: 1px solid rgba(44,42,41,0.08);
+    backdrop-filter: blur(8px); padding: 8px 14px; border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(44,42,41,0.06);
+  }
+  .stat { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+  .stat-label { font-size: 10px; font-weight: 700; color: var(--text-sub); letter-spacing: 0.5px; }
+  .stat-val { font-size: 18px; font-weight: 800; color: var(--text-main); font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    border: 1px solid rgba(44,42,41,0.1); background: var(--card-bg); color: var(--text-main);
+    width: 40px; height: 40px; border-radius: 12px; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(44,42,41,0.06); transition: transform 0.1s;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  #canvas-box {
+    position: relative; flex: 1; width: 100%; border-radius: 22px; overflow: hidden;
+    box-shadow: 0 12px 36px rgba(44, 42, 41, 0.14); border: 2px solid rgba(255,255,255,0.75);
+    background: #f5efe6; cursor: pointer; touch-action: manipulation;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  .bottom-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 5;
+  }
+  .meter-box {
+    flex: 1; background: var(--card-bg); border: 1px solid rgba(44,42,41,0.08);
+    padding: 8px 12px; border-radius: 14px; display: flex; flex-direction: column; gap: 5px;
+    box-shadow: 0 4px 14px rgba(44,42,41,0.06);
+  }
+  .meter-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; color: var(--text-sub);
+  }
+  .meter-track {
+    width: 100%; height: 8px; border-radius: 999px; background: rgba(44,42,41,0.09); overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #e09f3e, #d96b43); transition: width 0.25s ease;
+  }
+  #magnet-btn {
+    padding: 11px 16px; border-radius: 14px; border: none; font-size: 13px; font-weight: 800;
+    background: #d5cec4; color: #7e776f; cursor: not-allowed; transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(44,42,41,0.06); white-space: nowrap;
+  }
+  #magnet-btn.ready {
+    background: linear-gradient(135deg, #2f6f6d, #489b97); color: #ffffff; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(47, 111, 109, 0.35);
+    animation: pulseBtn 1.4s infinite ease-in-out;
+  }
+  @keyframes pulseBtn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(247, 243, 236, 0.86); backdrop-filter: blur(8px);
+    padding: 24px; text-align: center; z-index: 10; transition: opacity 0.25s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .badge-pill {
+    display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    background: rgba(217, 107, 67, 0.14); color: var(--accent); margin-bottom: 10px;
+  }
+  .overlay h1 { margin: 0 0 8px; font-size: 26px; font-weight: 900; color: var(--text-main); letter-spacing: -0.5px; }
+  .overlay p { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: var(--text-sub); max-width: 340px; }
+  .guide-box {
+    background: rgba(255,255,255,0.78); border: 1px solid rgba(44,42,41,0.08); border-radius: 16px;
+    padding: 12px 16px; text-align: left; font-size: 13px; line-height: 1.6; color: var(--text-main);
+    margin-bottom: 18px; width: 100%; max-width: 340px;
+  }
+  .primary-btn {
+    padding: 14px 28px; border-radius: 16px; border: none; font-size: 16px; font-weight: 800;
+    background: linear-gradient(135deg, #d96b43, #e09f3e); color: #ffffff; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(217, 107, 67, 0.35); transition: transform 0.12s;
+  }
+  .primary-btn:active { transform: scale(0.96); }
+  .result-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 340px;
+    margin-bottom: 18px;
+  }
+  .result-card {
+    background: rgba(255,255,255,0.85); border-radius: 14px; padding: 10px 6px;
+    border: 1px solid rgba(44,42,41,0.08);
+  }
+  .result-card .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+  .result-card .val { font-size: 20px; color: var(--text-main); font-weight: 900; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="stat"><span class="stat-label">층수</span><span class="stat-val" id="hud-floor">0</span></div>
+      <div class="stat"><span class="stat-label">점수</span><span class="stat-val" id="hud-score">0</span></div>
+      <div class="stat"><span class="stat-label">최고</span><span class="stat-val" id="hud-best">0</span></div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <div class="hud-group" style="padding:8px 12px;">
+        <div class="stat"><span class="stat-label">콤보</span><span class="stat-val" id="hud-combo" style="color:var(--accent);">0</span></div>
+      </div>
+      <button class="icon-btn" id="sound-btn" title="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div id="canvas-box">
+    <canvas id="game-canvas"></canvas>
+
+    <div class="overlay" id="start-overlay">
+      <div class="badge-pill">🏛️ 모던 미니멀 건축 아케이드</div>
+      <h1>스카이라인 스태커</h1>
+      <p>좌우로 움직이는 건축 블록을 정확히 쌓아 올려 하늘 끝까지 닿는 모던 타워를 세워 보세요.</p>
+      <div class="guide-box">
+        • <b>화면 터치 / 클릭 / Space · Enter</b> : 블록 내려놓기<br>
+        • <b>PERFECT 정렬</b> : 오차 없이 맞추면 폭 유지 + 콤보 보너스! (3연속부터 폭 확장)<br>
+        • <b>✨ 자석 정렬 (Shift / B)</b> : 게이지 100% 시 1회 자동 완벽 착지!<br>
+        • <b>☀️ 5층마다 보너스 테라스</b> & 고도별 하늘 시간대 변화
+      </div>
+      <button class="primary-btn" id="start-btn">타워 쌓기 시작 ▶</button>
+    </div>
+
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="badge-pill" id="go-badge">🏗️ 타워 완공!</div>
+      <h1 id="go-title">멋진 스카이라인이에요!</h1>
+      <p id="go-sub">조금만 더 정교하게 쌓으면 새 기록에 닿을 수 있어요.</p>
+      <div class="result-grid">
+        <div class="result-card"><div class="lbl">도달 층수</div><div class="val" id="res-floor">0층</div></div>
+        <div class="result-card"><div class="lbl">최종 점수</div><div class="val" id="res-score">0</div></div>
+        <div class="result-card"><div class="lbl">최고 퍼펙트</div><div class="val" id="res-perf">0</div></div>
+      </div>
+      <button class="primary-btn" id="retry-btn">다시 쌓기 ▶</button>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="meter-box">
+      <div class="meter-top">
+        <span id="wind-status">🌬️ 잔잔한 바람</span>
+        <span id="magnet-pct">자석 0%</span>
+      </div>
+      <div class="meter-track"><div class="meter-fill" id="magnet-fill"></div></div>
+    </div>
+    <button id="magnet-btn" disabled>✨ 자석 (Shift/B)</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const box = document.getElementById('canvas-box');
+
+  const hudFloor = document.getElementById('hud-floor');
+  const hudScore = document.getElementById('hud-score');
+  const hudBest = document.getElementById('hud-best');
+  const hudCombo = document.getElementById('hud-combo');
+  const windStatus = document.getElementById('wind-status');
+  const magnetPct = document.getElementById('magnet-pct');
+  const magnetFill = document.getElementById('magnet-fill');
+  const magnetBtn = document.getElementById('magnet-btn');
+  const soundBtn = document.getElementById('sound-btn');
+
+  const startOverlay = document.getElementById('start-overlay');
+  const gameoverOverlay = document.getElementById('gameover-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const retryBtn = document.getElementById('retry-btn');
+
+  const BEST_KEY = 'skyline_stacker_best_v1';
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  hudBest.textContent = bestScore;
+
+  // Web Audio API
+  let audioCtx = null;
+  let soundOn = true;
+  const PENTA = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00];
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, dur = 0.14, type = 'sine', vol = 0.14) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    gain.gain.setValueAtTime(vol, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.start(); osc.stop(ac.currentTime + dur);
+  }
+
+  function playPerfectSfx(combo) {
+    const idx = Math.min(combo - 1, PENTA.length - 1);
+    const f = PENTA[Math.max(0, idx)];
+    playTone(f, 0.22, 'triangle', 0.16);
+    setTimeout(() => playTone(f * 1.5, 0.18, 'sine', 0.08), 35);
+  }
+
+  function playSliceSfx() {
+    playTone(190, 0.12, 'triangle', 0.12);
+    setTimeout(() => playTone(135, 0.16, 'sine', 0.09), 40);
+  }
+
+  function playFailSfx() {
+    playTone(210, 0.2, 'sawtooth', 0.1);
+    setTimeout(() => playTone(140, 0.32, 'sawtooth', 0.09), 110);
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  // Palette (Modern Architectural Colors)
+  const PALETTE = [
+    ['#d96b43', '#b8502b', '#ee8c68'], // Terracotta
+    ['#e09f3e', '#bd8024', '#f2bd66'], // Ochre Gold
+    ['#6b9080', '#4f7162', '#8eb3a3'], // Sage Green
+    ['#457b9d', '#315c77', '#6a9ec0'], // Slate Blue
+    ['#8c6bb1', '#6b4d8f', '#ae90cf'], // Dusty Lavender
+    ['#e07a5f', '#be5a40', '#f49c85'], // Warm Coral
+    ['#3d5a80', '#2a415e', '#5b7ba6'], // Deep Indigo
+    ['#81b29a', '#5f8f78', '#a3ceb9']  // Mint Stone
+  ];
+
+  function getBlockColor(floor) {
+    return PALETTE[floor % PALETTE.length];
+  }
+
+  // Sky themes by height
+  const SKY_STAGES = [
+    { top: '#f5efe6', bot: '#dfeaf0', cloud: 'rgba(255,255,255,0.75)', stars: 0 }, // Morning Ivory
+    { top: '#b8dff0', bot: '#eaf4f8', cloud: 'rgba(255,255,255,0.85)', stars: 0 }, // Clear Noon
+    { top: '#f6bd60', bot: '#f28482', cloud: 'rgba(255,236,210,0.65)', stars: 0.15 }, // Sunset
+    { top: '#4a4e69', bot: '#9a8c98', cloud: 'rgba(220,210,230,0.35)', stars: 0.55 }, // Twilight
+    { top: '#1b263b', bot: '#415a77', cloud: 'rgba(180,205,230,0.2)', stars: 0.95 }   // Starry Night
+  ];
+
+  // Game State
+  let W = 400, H = 600, dpr = 1;
+  let state = 'idle'; // idle | playing | gameover
+  let stack = [];
+  let debris = [];
+  let particles = [];
+  let floats = [];
+  let ripples = [];
+  let clouds = [];
+  let stars = [];
+
+  let activeBlock = null;
+  let floor = 0;
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let magnetCharge = 0; // 0..100
+  let magnetArmed = false;
+
+  let cameraY = 0;
+  let targetCameraY = 0;
+  let shake = 0;
+  let windBias = 0; // -1..1 speed modifier display
+
+  const BLOCK_H = 30;
+  const BASE_W = 190;
+  const PERFECT_TOL = 7;
+
+  function resize() {
+    const rect = box.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initBgProps();
+  }
+
+  function initBgProps() {
+    clouds = Array.from({ length: 7 }, (_, i) => ({
+      x: Math.random() * W,
+      y: 40 + (i * (H * 0.7 / 7)),
+      w: 56 + Math.random() * 64,
+      s: 0.15 + Math.random() * 0.25
+    }));
+    stars = Array.from({ length: 42 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.85,
+      r: 0.8 + Math.random() * 1.6,
+      p: Math.random() * Math.PI * 2
+    }));
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  function initGame() {
+    stack = [];
+    debris = [];
+    particles = [];
+    floats = [];
+    ripples = [];
+    floor = 0;
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    magnetCharge = 0;
+    magnetArmed = false;
+    shake = 0;
+    windBias = 0;
+
+    // Base pedestal
+    const baseW = Math.min(BASE_W, W * 0.52);
+    const baseX = (W - baseW) / 2;
+    const baseY = H - 90;
+    stack.push({ x: baseX, y: baseY, w: baseW, h: BLOCK_H, colorIdx: 0 });
+
+    cameraY = 0;
+    targetCameraY = 0;
+    updateHud();
+    spawnNextBlock();
+  }
+
+  function spawnNextBlock() {
+    const top = stack[stack.length - 1];
+    const nextFloor = floor + 1;
+    const y = top.y - BLOCK_H;
+
+    // Speed scales smoothly with floor + occasional wind after floor 8
+    let baseSpeed = 2.45 + Math.min(nextFloor * 0.085, 3.6);
+    windBias = 0;
+    if (nextFloor >= 8 && nextFloor % 4 === 0) {
+      windBias = (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.25);
+      baseSpeed *= (1 + Math.abs(windBias) * 0.5);
+    }
+
+    const fromLeft = nextFloor % 2 === 1;
+    const startX = fromLeft ? -top.w - 10 : W + 10;
+    const dir = fromLeft ? 1 : -1;
+
+    activeBlock = {
+      x: startX,
+      y,
+      w: top.w,
+      h: BLOCK_H,
+      dir,
+      speed: baseSpeed,
+      colorIdx: nextFloor
+    };
+
+    // Keep tower comfortably in lower-middle third
+    const desiredScreenY = H * 0.64;
+    if (y - targetCameraY < desiredScreenY) {
+      targetCameraY = y - desiredScreenY;
+    }
+
+    updateWindHud();
+  }
+
+  function updateWindHud() {
+    if (magnetArmed) {
+      windStatus.textContent = '✨ 자석 정렬 대기 중!';
+      windStatus.style.color = '#2f6f6d';
+    } else if (windBias > 0.1) {
+      windStatus.textContent = '🌬️ 동풍 돌풍 (속도 ↑)';
+      windStatus.style.color = '#d96b43';
+    } else if (windBias < -0.1) {
+      windStatus.textContent = '🌬️ 서풍 돌풍 (속도 ↑)';
+      windStatus.style.color = '#d96b43';
+    } else if ((floor + 1) % 5 === 0) {
+      windStatus.textContent = '☀️ 다음 층 보너스 테라스!';
+      windStatus.style.color = '#b87b16';
+    } else {
+      windStatus.textContent = '🌬️ 잔잔한 바람';
+      windStatus.style.color = '#6b6560';
+    }
+  }
+
+  function updateHud() {
+    hudFloor.textContent = floor;
+    hudScore.textContent = score;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    hudBest.textContent = bestScore;
+    hudCombo.textContent = combo;
+
+    magnetPct.textContent = `자석 ${Math.floor(magnetCharge)}%`;
+    magnetFill.style.width = `${Math.min(100, magnetCharge)}%`;
+    const ready = magnetCharge >= 100 && !magnetArmed;
+    magnetBtn.disabled = !ready;
+    magnetBtn.classList.toggle('ready', ready);
+    magnetBtn.textContent = magnetArmed ? '✨ 정렬 ON' : '✨ 자석 (Shift/B)';
+  }
+
+  function addFloat(text, x, y, color = '#2c2a29') {
+    floats.push({ text, x, y, vy: -1.1, life: 1, color });
+  }
+
+  function addParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.2 + Math.random() * 3.4;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        r: 2.5 + Math.random() * 3.5,
+        color,
+        life: 1
+      });
+    }
+  }
+
+  function activateMagnet() {
+    if (state !== 'playing' || magnetCharge < 100 || magnetArmed) return;
+    magnetCharge = 0;
+    magnetArmed = true;
+    playTone(587.33, 0.14, 'triangle', 0.14);
+    setTimeout(() => playTone(880, 0.18, 'triangle', 0.14), 70);
+    updateHud();
+    updateWindHud();
+  }
+
+  magnetBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    activateMagnet();
+  });
+
+  function placeBlock() {
+    if (state !== 'playing' || !activeBlock) return;
+    const prev = stack[stack.length - 1];
+    const cur = activeBlock;
+
+    let diff = cur.x - prev.x;
+    const isBonusFloor = (floor + 1) % 5 === 0;
+
+    if (magnetArmed) {
+      diff = 0;
+      cur.x = prev.x;
+      magnetArmed = false;
+    }
+
+    // Check miss completely
+    if (Math.abs(diff) >= cur.w) {
+      debris.push({
+        x: cur.x, y: cur.y, w: cur.w, h: cur.h,
+        vx: cur.dir * 1.5, vy: 0, rot: 0, vrot: cur.dir * 0.05,
+        colorIdx: cur.colorIdx
+      });
+      activeBlock = null;
+      playFailSfx();
+      shake = 12;
+      endGame();
+      return;
+    }
+
+    const isPerfect = Math.abs(diff) <= PERFECT_TOL;
+    let placedX = cur.x;
+    let placedW = cur.w;
+
+    if (isPerfect) {
+      placedX = prev.x;
+      combo += 1;
+      maxCombo = Math.max(maxCombo, combo);
+
+      // 3연속 퍼펙트부터 블록 폭 복구 확장!
+      if (combo >= 3) {
+        const maxAllow = Math.min(BASE_W, W * 0.54);
+        const expand = Math.min(12, maxAllow - placedW);
+        if (expand > 0) {
+          placedW += expand;
+          placedX -= expand / 2;
+          addFloat('폭 확장! +', placedX + placedW / 2, cur.y - 26, '#2f6f6d');
+        }
+      }
+
+      const gained = 10 + combo * 5 + (isBonusFloor ? 25 : 0);
+      score += gained;
+      magnetCharge = Math.min(100, magnetCharge + 25);
+      ripples.push({ x: placedX, y: cur.y, w: placedW, h: cur.h, life: 1 });
+      addParticles(placedX + placedW / 2, cur.y + cur.h / 2, '#e09f3e', 16);
+      addFloat(isBonusFloor ? `☀️ BONUS +${gained}` : `PERFECT! +${gained}`, placedX + placedW / 2, cur.y - 8, '#d96b43');
+      playPerfectSfx(combo);
+    } else {
+      combo = 0;
+      const overlapStart = Math.max(cur.x, prev.x);
+      const overlapEnd = Math.min(cur.x + cur.w, prev.x + prev.w);
+      placedX = overlapStart;
+      placedW = overlapEnd - overlapStart;
+
+      // Spawn sliced off debris
+      const cutW = cur.w - placedW;
+      const cutX = cur.x < prev.x ? cur.x : overlapEnd;
+      const sideDir = cur.x < prev.x ? -1 : 1;
+      debris.push({
+        x: cutX, y: cur.y, w: cutW, h: cur.h,
+        vx: sideDir * 1.4, vy: -0.6, rot: 0, vrot: sideDir * 0.06,
+        colorIdx: cur.colorIdx
+      });
+
+      const gained = 10 + (isBonusFloor ? 15 : 0);
+      score += gained;
+      magnetCharge = Math.min(100, magnetCharge + 8);
+      shake = 4;
+      addParticles(cutX + cutW / 2, cur.y + cur.h / 2, getBlockColor(cur.colorIdx)[0], 8);
+      if (isBonusFloor) {
+        const bonusExpand = Math.min(10, Math.min(BASE_W, W * 0.54) - placedW);
+        if (bonusExpand > 0) {
+          placedW += bonusExpand;
+          placedX -= bonusExpand / 2;
+        }
+        addFloat(`☀️ 테라스 +${gained}`, placedX + placedW / 2, cur.y - 8, '#b87b16');
+      } else {
+        addFloat(`+${gained}`, placedX + placedW / 2, cur.y - 8, '#2c2a29');
+      }
+      playSliceSfx();
+    }
+
+    floor += 1;
+    stack.push({ x: placedX, y: cur.y, w: placedW, h: cur.h, colorIdx: cur.colorIdx });
+    activeBlock = null;
+    updateHud();
+    spawnNextBlock();
+  }
+
+  function endGame() {
+    state = 'gameover';
+    document.getElementById('res-floor').textContent = `${floor}층`;
+    document.getElementById('res-score').textContent = score;
+    document.getElementById('res-perf').textContent = `${maxCombo}연속`;
+
+    const goBadge = document.getElementById('go-badge');
+    const goTitle = document.getElementById('go-title');
+    if (floor >= 30) {
+      goBadge.textContent = '🏆 마스터 건축가';
+      goTitle.textContent = '구름을 뚫는 랜드마크!';
+    } else if (floor >= 15) {
+      goBadge.textContent = '🏛️ 멋진 타워';
+      goTitle.textContent = '근사한 스카이라인이에요!';
+    } else {
+      goBadge.textContent = '🏗️ 타워 완공!';
+      goTitle.textContent = '한 번 더 쌓아 볼까요?';
+    }
+
+    setTimeout(() => {
+      gameoverOverlay.classList.remove('hidden');
+    }, 450);
+  }
+
+  function startGame() {
+    ensureAudio();
+    startOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+    initGame();
+    state = 'playing';
+  }
+
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+  retryBtn.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+
+  box.addEventListener('pointerdown', (e) => {
+    if (state === 'playing') {
+      e.preventDefault();
+      placeBlock();
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      if (state === 'playing') {
+        e.preventDefault();
+        placeBlock();
+      } else if (state === 'idle' && !startOverlay.classList.contains('hidden')) {
+        e.preventDefault();
+        startGame();
+      } else if (state === 'gameover' && !gameoverOverlay.classList.contains('hidden')) {
+        e.preventDefault();
+        startGame();
+      }
+    } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') {
+      if (state === 'playing') {
+        e.preventDefault();
+        activateMagnet();
+      }
+    }
+  });
+
+  function drawBlock(x, y, w, h, colorIdx, isBonus = false) {
+    const [main, side, top] = getBlockColor(colorIdx);
+    const depth = 7;
+
+    // Front face
+    ctx.fillStyle = main;
+    ctx.fillRect(x, y, w, h);
+
+    // Top bevel highlight
+    ctx.fillStyle = top;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + depth, y - depth);
+    ctx.lineTo(x + w + depth, y - depth);
+    ctx.lineTo(x + w, y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right side bevel
+    ctx.fillStyle = side;
+    ctx.beginPath();
+    ctx.moveTo(x + w, y);
+    ctx.lineTo(x + w + depth, y - depth);
+    ctx.lineTo(x + w + depth, y + h - depth);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Minimalist architectural window slits
+    if (w > 46) {
+      ctx.fillStyle = isBonus ? 'rgba(255, 244, 196, 0.65)' : 'rgba(255, 255, 255, 0.25)';
+      const count = Math.max(1, Math.floor((w - 20) / 22));
+      const gap = (w - count * 10) / (count + 1);
+      for (let i = 0; i < count; i++) {
+        ctx.fillRect(x + gap + i * (10 + gap), y + 8, 10, h - 16);
+      }
+    }
+  }
+
+  function lerpColor(a, b, t) {
+    const ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
+    const ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
+    const br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
+    const rr = Math.round(ar + (br - ar) * t);
+    const rg = Math.round(ag + (bg - ag) * t);
+    const rb = Math.round(ab + (bb - ab) * t);
+    return `rgb(${rr},${rg},${rb})`;
+  }
+
+  let tick = 0;
+  function loop() {
+    tick += 1;
+
+    // Update
+    cameraY += (targetCameraY - cameraY) * 0.1;
+    if (shake > 0) shake *= 0.85;
+    if (shake < 0.2) shake = 0;
+
+    if (state === 'playing' && activeBlock) {
+      activeBlock.x += activeBlock.dir * activeBlock.speed;
+      if (activeBlock.dir > 0 && activeBlock.x + activeBlock.w > W - 12) {
+        activeBlock.dir = -1;
+      } else if (activeBlock.dir < 0 && activeBlock.x < 12) {
+        activeBlock.dir = 1;
+      }
+    }
+
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const d = debris[i];
+      d.x += d.vx;
+      d.y += d.vy;
+      d.vy += 0.35;
+      d.rot += d.vrot;
+      if (d.y - cameraY > H + 120) debris.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.12;
+      p.life -= 0.032;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y += f.vy;
+      f.life -= 0.022;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      ripples[i].life -= 0.045;
+      if (ripples[i].life <= 0) ripples.splice(i, 1);
+    }
+
+    clouds.forEach(c => {
+      c.x += c.s;
+      if (c.x - c.w > W + 20) c.x = -c.w - 20;
+    });
+
+    // Draw Sky
+    const stageFloat = Math.min(SKY_STAGES.length - 1, floor / 12);
+    const sIdx = Math.floor(stageFloat);
+    const sNext = Math.min(SKY_STAGES.length - 1, sIdx + 1);
+    const sT = stageFloat - sIdx;
+    const topCol = lerpColor(SKY_STAGES[sIdx].top, SKY_STAGES[sNext].top, sT);
+    const botCol = lerpColor(SKY_STAGES[sIdx].bot, SKY_STAGES[sNext].bot, sT);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, topCol);
+    grad.addColorStop(1, botCol);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars at higher altitude
+    const starAlpha = SKY_STAGES[sIdx].stars + (SKY_STAGES[sNext].stars - SKY_STAGES[sIdx].stars) * sT;
+    if (starAlpha > 0.02) {
+      stars.forEach(st => {
+        const tw = 0.5 + 0.5 * Math.sin(tick * 0.05 + st.p);
+        ctx.fillStyle = `rgba(255, 250, 230, ${starAlpha * tw})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Minimalist Clouds
+    ctx.fillStyle = SKY_STAGES[sIdx].cloud;
+    clouds.forEach(c => {
+      const cy = (c.y - cameraY * 0.15) % (H + 80);
+      const drawY = cy < -40 ? cy + H + 80 : cy;
+      ctx.beginPath();
+      ctx.roundRect(c.x, drawY, c.w, 18, 9);
+      ctx.fill();
+    });
+
+    ctx.save();
+    const sx = (Math.random() - 0.5) * shake;
+    const sy = (Math.random() - 0.5) * shake;
+    ctx.translate(sx, sy - cameraY);
+
+    // Ground platform
+    const groundY = H - 60;
+    ctx.fillStyle = '#c8bfb2';
+    ctx.fillRect(-40, groundY, W + 80, 120);
+
+    // Draw stacked blocks (only visible ones)
+    for (let i = 0; i < stack.length; i++) {
+      const b = stack[i];
+      if (b.y - cameraY > H + 60 || b.y - cameraY < -60) continue;
+      drawBlock(b.x, b.y, b.w, b.h, b.colorIdx, i > 0 && i % 5 === 0);
+    }
+
+    // Ripples
+    ripples.forEach(r => {
+      const pad = (1 - r.life) * 20;
+      ctx.strokeStyle = `rgba(224, 159, 62, ${r.life * 0.85})`;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(r.x - pad, r.y - pad * 0.35, r.w + pad * 2, r.h + pad * 0.7);
+    });
+
+    // Active block
+    if (activeBlock) {
+      drawBlock(activeBlock.x, activeBlock.y, activeBlock.w, activeBlock.h, activeBlock.colorIdx, (floor + 1) % 5 === 0);
+      if (magnetArmed) {
+        const prev = stack[stack.length - 1];
+        ctx.strokeStyle = 'rgba(47, 111, 109, 0.7)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(prev.x, activeBlock.y, prev.w, activeBlock.h);
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Debris
+    debris.forEach(d => {
+      ctx.save();
+      ctx.translate(d.x + d.w / 2, d.y + d.h / 2);
+      ctx.rotate(d.rot);
+      drawBlock(-d.w / 2, -d.h / 2, d.w, d.h, d.colorIdx);
+      ctx.restore();
+    });
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    ctx.font = '800 15px Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    floats.forEach(f => {
+      ctx.globalAlpha = f.life;
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+
+  initGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
