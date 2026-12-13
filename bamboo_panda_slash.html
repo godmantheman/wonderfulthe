@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>댓잎 검객 팬더: 일섬의 숲 (Bamboo Panda Slash)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0f291e;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    touch-action: manipulation;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(180deg, #1b4332 0%, #081c15 100%);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 960px;
+    max-height: 680px;
+    border-radius: 0;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+  }
+  @media (min-width: 720px) {
+    canvas {
+      border-radius: 18px;
+      border: 2px solid rgba(183, 228, 199, 0.25);
+    }
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .panel {
+    pointer-events: auto;
+    width: min(90vw, 420px);
+    background: rgba(247, 251, 244, 0.96);
+    color: #1b4332;
+    border-radius: 22px;
+    padding: 26px 24px 22px;
+    text-align: center;
+    box-shadow: 0 22px 50px rgba(8, 28, 21, 0.55), inset 0 0 0 2px #b7e4c7;
+    animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .badge {
+    display: inline-block;
+    background: #2d6a4f;
+    color: #f7fbf4;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #081c15;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #40916c;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .guide-box {
+    background: #eaf4ec;
+    border-radius: 14px;
+    padding: 13px 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #1b4332;
+    margin-bottom: 16px;
+    border: 1px solid #cce3d3;
+  }
+  .guide-box b {
+    color: #081c15;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .stat-pill {
+    flex: 1;
+    background: #edf6ef;
+    border: 1px solid #cce3d3;
+    border-radius: 12px;
+    padding: 10px 8px;
+  }
+  .stat-label {
+    font-size: 11px;
+    color: #52796f;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: #081c15;
+  }
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 20px;
+    font-size: 17px;
+    font-weight: 900;
+    color: #ffffff;
+    background: linear-gradient(135deg, #2d6a4f, #40916c);
+    box-shadow: 0 8px 20px rgba(45, 106, 79, 0.35);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(45, 106, 79, 0.45);
+  }
+  .btn-primary:active {
+    transform: scale(0.98);
+  }
+  .hidden {
+    display: none !important;
+  }
+  #sound-btn {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 20;
+    background: rgba(8, 28, 21, 0.65);
+    color: #d8f3dc;
+    border: 1px solid rgba(183, 228, 199, 0.35);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+  <button id="sound-btn" aria-label="소리 켜기/끄기">🔊 소리 ON</button>
+
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <div class="badge">🎋 DAILY ARCADE · DAY 27</div>
+      <h1 class="title">댓잎 검객 팬더<br/>일섬의 숲</h1>
+      <p class="subtitle">좌우에서 몰려오는 목인들을 타이밍에 맞춰 베어내세요!</p>
+      <div class="guide-box">
+        • <b>조작</b>: 화면 <b>왼쪽 / 오른쪽 탭</b> (PC는 <b>← / →</b> 또는 <b>A / D</b>)<br/>
+        • <b>일섬 판정</b>: 적들이 <b>초록 사거리 링</b> 안에 들어올 때 베기!<br/>
+        • <b>적 패턴</b>: 🎋 대나무(1타) · 🛡️ 청동(2타) · 🦊 닌자(뒤로 회피!)<br/>
+        • <b>⚡ 질풍 무쌍</b>: 게이지를 채우면 6초간 2배 점수 &amp; 광속 일섬!
+      </div>
+      <div class="stat-row">
+        <div class="stat-pill">
+          <div class="stat-label">최고 점수</div>
+          <div class="stat-val" id="start-best">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">최대 콤보</div>
+          <div class="stat-val" id="start-maxcombo">0</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="start-btn">검술 수련 시작 ▶</button>
+    </div>
+  </div>
+
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="panel">
+      <div class="badge">🍃 수련 종료</div>
+      <h1 class="title" id="go-title">멋진 검술이었어요!</h1>
+      <p class="subtitle" id="go-sub">대나무 숲에 다시 고요가 찾아왔습니다</p>
+      <div class="stat-row">
+        <div class="stat-pill">
+          <div class="stat-label">이번 점수</div>
+          <div class="stat-val" id="go-score">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">격파 수</div>
+          <div class="stat-val" id="go-kills">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">최고 점수</div>
+          <div class="stat-val" id="go-best">0</div>
+        </div>
+      </div>
+      <button class="btn-primary" id="retry-btn">다시 도전하기 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const startOverlay = document.getElementById('start-overlay');
+  const gameoverOverlay = document.getElementById('gameover-overlay');
+  const startBtn = document.getElementById('start-btn');
+  const retryBtn = document.getElementById('retry-btn');
+  const soundBtn = document.getElementById('sound-btn');
+
+  const STORAGE_KEY = 'bamboo_panda_slash_best_v1';
+  let savedData = { bestScore: 0, maxCombo: 0 };
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) savedData = { ...savedData, ...JSON.parse(raw) };
+  } catch (_) {}
+
+  document.getElementById('start-best').textContent = savedData.bestScore.toLocaleString();
+  document.getElementById('start-maxcombo').textContent = savedData.maxCombo.toLocaleString();
+
+  // Audio Engine (Web Audio API)
+  let audioCtx = null;
+  let soundOn = true;
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+
+  function playSlashSound(isJust, combo) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+
+    // Crisp bamboo slash noise + woodblock pop
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = isJust ? 'triangle' : 'sine';
+    const note = PENTATONIC[combo % PENTATONIC.length];
+    osc.frequency.setValueAtTime(isJust ? note : note * 0.75, now);
+    osc.frequency.exponentialRampToValueAtTime(isJust ? note * 1.45 : note * 0.9, now + 0.08);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.14);
+
+    // Swoosh noise
+    const bufSize = Math.floor(ac.sampleRate * 0.06);
+    const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    const noise = ac.createBufferSource();
+    noise.buffer = buf;
+    const filter = ac.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = isJust ? 2400 : 1500;
+    const nGain = ac.createGain();
+    nGain.gain.setValueAtTime(0.14, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ac.destination);
+    noise.start(now);
+  }
+
+  function playMissSound() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(170, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  function playFeverSound() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.055;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.15, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
+  function playBossClearSound() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    [392.0, 523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      const t = now + idx * 0.06;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    });
+  }
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊 소리 ON' : '🔇 소리 OFF';
+    if (soundOn) ensureAudio();
+  });
+
+  // Canvas & Layout
+  let W = 960, H = 640, dpr = 1;
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Game State
+  let state = 'start'; // start | playing | gameover
+  let score = 0;
+  let kills = 0;
+  let combo = 0;
+  let maxComboRun = 0;
+  let hp = 4;
+  const MAX_HP = 4;
+  let fever = 0; // 0..100
+  let feverTimer = 0; // seconds remaining
+  let stunTimer = 0; // miss penalty
+  let invulnTimer = 0;
+  let shakeTimer = 0;
+  let shakeMag = 0;
+
+  // Player visuals
+  let pandaFacing = 1; // -1 left, 1 right
+  let slashAnim = 0; // 0..1
+  let slashDir = 1;
+  let pandaXOffset = 0;
+
+  // Entities
+  let enemies = [];
+  let particles = [];
+  let slices = [];
+  let floatingTexts = [];
+  let leaves = [];
+  let spawnTimer = 0;
+  let nextBossAt = 30;
+  let boss = null; // { side, hp, maxHp, x, timer, maxTimer }
+
+  // Ambient falling bamboo leaves
+  function initLeaves() {
+    leaves = [];
+    for (let i = 0; i < 24; i++) {
+      leaves.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        vx: -18 - Math.random() * 24,
+        vy: 16 + Math.random() * 22,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 2.2,
+        size: 6 + Math.random() * 6,
+        alpha: 0.25 + Math.random() * 0.4
+      });
+    }
+  }
+  initLeaves();
+
+  function getStrikeZone() {
+    const cx = W * 0.5;
+    const minDist = 26;
+    const maxDist = Math.min(148, W * 0.23);
+    const justMin = 52;
+    const justMax = Math.min(108, W * 0.16);
+    return { cx, minDist, maxDist, justMin, justMax };
+  }
+
+  function startGame() {
+    ensureAudio();
+    state = 'playing';
+    score = 0;
+    kills = 0;
+    combo = 0;
+    maxComboRun = 0;
+    hp = MAX_HP;
+    fever = 0;
+    feverTimer = 0;
+    stunTimer = 0;
+    invulnTimer = 0;
+    shakeTimer = 0;
+    pandaFacing = 1;
+    slashAnim = 0;
+    pandaXOffset = 0;
+    enemies = [];
+    particles = [];
+    slices = [];
+    floatingTexts = [];
+    spawnTimer = 0.35;
+    nextBossAt = 30;
+    boss = null;
+
+    startOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+
+    // Immediate opening enemies so action feels snappy
+    spawnEnemy(-1, 'bamboo');
+    setTimeout(() => {
+      if (state === 'playing') spawnEnemy(1, 'bamboo');
+    }, 450);
+  }
+
+  function endGame() {
+    state = 'gameover';
+    if (score > savedData.bestScore) savedData.bestScore = score;
+    if (maxComboRun > savedData.maxCombo) savedData.maxCombo = maxComboRun;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+    } catch (_) {}
+
+    document.getElementById('go-score').textContent = score.toLocaleString();
+    document.getElementById('go-kills').textContent = kills.toLocaleString();
+    document.getElementById('go-best').textContent = savedData.bestScore.toLocaleString();
+    document.getElementById('start-best').textContent = savedData.bestScore.toLocaleString();
+    document.getElementById('start-maxcombo').textContent = savedData.maxCombo.toLocaleString();
+
+    const titleEl = document.getElementById('go-title');
+    const subEl = document.getElementById('go-sub');
+    if (score >= savedData.bestScore && score > 0) {
+      titleEl.textContent = '🎉 신기록 달성!';
+      subEl.textContent = `최대 ${maxComboRun} 콤보로 숲의 전설이 되었어요`;
+    } else if (kills >= 40) {
+      titleEl.textContent = '⚔️ 일섬의 달인!';
+      subEl.textContent = `최대 ${maxComboRun} 콤보 기록! 조금만 더 가볼까요?`;
+    } else {
+      titleEl.textContent = '🍃 수련 완료!';
+      subEl.textContent = '초록 사거리 링에 들어올 때 정확히 베어 보세요';
+    }
+    gameoverOverlay.classList.remove('hidden');
+  }
+
+  function pickEnemyType() {
+    const r = Math.random();
+    if (kills < 6) return 'bamboo';
+    if (r < 0.08) return 'golden';
+    if (kills >= 18 && r < 0.27) return 'ninja';
+    if (kills >= 8 && r < 0.48) return 'bronze';
+    return 'bamboo';
+  }
+
+  function spawnEnemy(forcedSide, forcedType) {
+    const side = forcedSide !== undefined ? forcedSide : (Math.random() < 0.5 ? -1 : 1);
+    const type = forcedType || pickEnemyType();
+    const cx = W * 0.5;
+    const spawnDist = Math.max(W * 0.52, 260);
+    const baseSpeed = 148 + Math.min(185, kills * 2.9);
+    let speed = baseSpeed;
+    let eHp = 1;
+
+    if (type === 'bronze') {
+      eHp = 2;
+      speed = baseSpeed * 0.92;
+    } else if (type === 'ninja') {
+      eHp = 2;
+      speed = baseSpeed * 1.15;
+    } else if (type === 'golden') {
+      eHp = 1;
+      speed = baseSpeed * 1.18;
+    }
+
+    enemies.push({
+      side, // -1 left, 1 right
+      type, // bamboo | bronze | ninja | golden
+      x: cx + side * spawnDist,
+      speed,
+      hp: eHp,
+      maxHp: eHp,
+      hitFlash: 0,
+      knockback: 0,
+      hopPhase: Math.random() * Math.PI * 2
+    });
+  }
+
+  function spawnBoss() {
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const cx = W * 0.5;
+    const maxHp = 12 + Math.floor(kills / 30) * 4;
+    boss = {
+      side,
+      x: cx + side * Math.min(125, W * 0.19),
+      hp: maxHp,
+      maxHp,
+      timer: 5.5,
+      maxTimer: 5.5,
+      hitFlash: 0,
+      shake: 0
+    };
+    addFloatText(cx, H * 0.34, '⚠️ 수호목인 등장! 양쪽 연타!', '#ffbe0b', 22);
+    shake(0.25, 7);
+  }
+
+  function shake(duration, mag) {
+    shakeTimer = Math.max(shakeTimer, duration);
+    shakeMag = Math.max(shakeMag, mag);
+  }
+
+  function addFloatText(x, y, text, color, size = 18) {
+    floatingTexts.push({
+      x, y, text, color, size,
+      vy: -54,
+      life: 0.72,
+      maxLife: 0.72
+    });
+  }
+
+  function emitParticles(x, y, color, count = 12, speed = 210) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = speed * (0.35 + Math.random() * 0.85);
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        size: 3 + Math.random() * 5,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7
+      });
+    }
+  }
+
+  function emitSliceHalves(x, y, type) {
+    const colorMap = {
+      bamboo: '#52b788',
+      bronze: '#d4a373',
+      ninja: '#7b2cbf',
+      golden: '#ffb703'
+    };
+    const col = colorMap[type] || '#52b788';
+    [-1, 1].forEach((dir) => {
+      slices.push({
+        x, y,
+        vx: dir * (70 + Math.random() * 60),
+        vy: -130 - Math.random() * 70,
+        rot: 0,
+        vrot: dir * (4 + Math.random() * 3),
+        color: col,
+        half: dir,
+        life: 0.55
+      });
+    });
+  }
+
+  function performAttack(dir) {
+    if (state !== 'playing') return;
+    if (stunTimer > 0) return;
+
+    ensureAudio();
+    pandaFacing = dir;
+    slashDir = dir;
+    slashAnim = 1;
+    pandaXOffset = dir * 18;
+
+    const groundY = H * 0.72;
+    const zone = getStrikeZone();
+
+    // Boss battle mode: any slash hits boss rapidly
+    if (boss) {
+      boss.hp -= 1;
+      boss.hitFlash = 0.12;
+      boss.shake = 0.12;
+      combo += 1;
+      if (combo > maxComboRun) maxComboRun = combo;
+      const pts = (feverTimer > 0 ? 120 : 60);
+      score += pts;
+      playSlashSound(true, combo);
+      emitParticles(boss.x, groundY - 46, '#ffd166', 10, 240);
+      addFloatText(boss.x, groundY - 98, `연타! +${pts}`, '#ffd166', 17);
+      shake(0.08, 4);
+
+      if (boss.hp <= 0) {
+        const bonus = 800 + Math.floor(kills * 5);
+        score += bonus;
+        kills += 1;
+        hp = Math.min(MAX_HP, hp + 1);
+        nextBossAt = kills + 32;
+        playBossClearSound();
+        emitParticles(boss.x, groundY - 40, '#ffbe0b', 28, 320);
+        emitParticles(boss.x, groundY - 40, '#52b788', 20, 260);
+        addFloatText(zone.cx, groundY - 120, `🏆 보스 격파! +${bonus} & 체력 +1`, '#ffbe0b', 21);
+        shake(0.35, 10);
+        boss = null;
+        spawnTimer = 0.65;
+      }
+      return;
+    }
+
+    // Find closest enemy on `dir` side within strike range
+    const effectiveMaxDist = feverTimer > 0 ? zone.maxDist * 1.55 : zone.maxDist;
+    let target = null;
+    let bestDist = Infinity;
+
+    for (const e of enemies) {
+      if (e.side !== dir) continue;
+      const dist = Math.abs(e.x - zone.cx);
+      if (dist <= effectiveMaxDist && dist < bestDist) {
+        bestDist = dist;
+        target = e;
+      }
+    }
+
+    if (!target) {
+      // In Fever mode, no miss penalty!
+      if (feverTimer > 0) {
+        playSlashSound(false, combo);
+        return;
+      }
+      // Miss swing
+      stunTimer = 0.26;
+      combo = 0;
+      playMissSound();
+      addFloatText(zone.cx + dir * 48, groundY - 82, '헛스윙!', '#ff6b6b', 16);
+      return;
+    }
+
+    // Hit!
+    const isJust = feverTimer > 0 || (bestDist >= zone.justMin && bestDist <= zone.justMax);
+    target.hp -= 1;
+    target.hitFlash = 0.14;
+    combo += 1;
+    if (combo > maxComboRun) maxComboRun = combo;
+
+    const mult = 1 + Math.min(3, Math.floor(combo / 10) * 0.5);
+    const feverMult = feverTimer > 0 ? 2 : 1;
+    const basePts = isJust ? 100 : 60;
+    const pts = Math.round(basePts * mult * feverMult);
+    score += pts;
+
+    if (feverTimer <= 0) {
+      fever = Math.min(100, fever + (isJust ? 11 : 7));
+      if (fever >= 100) {
+        fever = 0;
+        feverTimer = 6.0;
+        playFeverSound();
+        addFloatText(zone.cx, H * 0.3, '⚡ 질풍 무쌍 발동! (6초 2배)', '#80ffdb', 22);
+        shake(0.25, 6);
+      }
+    }
+
+    playSlashSound(isJust, combo);
+    emitParticles(target.x, groundY - 36, isJust ? '#80ffdb' : '#b7e4c7', isJust ? 16 : 9, 230);
+    shake(0.07, isJust ? 4.5 : 2.5);
+
+    if (target.hp > 0) {
+      // Survived hit (bronze or ninja)
+      if (target.type === 'ninja') {
+        // Teleports to opposite side!
+        emitParticles(target.x, groundY - 30, '#c77dff', 14, 180);
+        target.side = -target.side;
+        target.x = zone.cx + target.side * Math.min(195, W * 0.34);
+        addFloatText(zone.cx, groundY - 96, '💨 닌자 회피! 반대편!', '#e0aaff', 17);
+      } else {
+        // Knockback on same side
+        target.x += target.side * 95;
+        addFloatText(target.x, groundY - 84, `🛡️ 갑옷 깨짐! +${pts}`, '#ffd166', 16);
+      }
+    } else {
+      // Defeated!
+      kills += 1;
+      if (target.type === 'golden') {
+        const bonus = 250 * feverMult;
+        score += bonus;
+        if (hp < MAX_HP) hp += 1;
+        else fever = Math.min(100, fever + 25);
+        addFloatText(target.x, groundY - 95, `🎍 황금 죽순! +${pts + bonus}`, '#ffd166', 19);
+        emitParticles(target.x, groundY - 36, '#ffd166', 22, 260);
+      } else {
+        addFloatText(
+          target.x,
+          groundY - 82,
+          isJust ? `JUST! +${pts}` : `+${pts}`,
+          isJust ? '#80ffdb' : '#f1faee',
+          isJust ? 19 : 16
+        );
+      }
+      emitSliceHalves(target.x, groundY - 32, target.type);
+      enemies = enemies.filter((e) => e !== target);
+
+      if (kills >= nextBossAt && !boss) {
+        enemies = [];
+        spawnBoss();
+      }
+    }
+  }
+
+  // Input listeners
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    if (state === 'start' && (e.code === 'Space' || e.code === 'Enter')) {
+      startGame();
+      return;
+    }
+    if (state === 'gameover' && (e.code === 'Space' || e.code === 'Enter')) {
+      startGame();
+      return;
+    }
+    if (state !== 'playing') return;
+
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+      performAttack(-1);
+    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+      performAttack(1);
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    performAttack(px < rect.width * 0.5 ? -1 : 1);
+  });
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  // Update loop
+  let lastTime = performance.now();
+  function update(dt) {
+    // Leaves always drift
+    for (const lf of leaves) {
+      lf.x += lf.vx * dt;
+      lf.y += lf.vy * dt;
+      lf.rot += lf.vrot * dt;
+      if (lf.x < -20 || lf.y > H + 20) {
+        lf.x = Math.random() * (W + 120);
+        lf.y = -20;
+      }
+    }
+
+    if (state !== 'playing') return;
+
+    if (stunTimer > 0) stunTimer = Math.max(0, stunTimer - dt);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (feverTimer > 0) feverTimer = Math.max(0, feverTimer - dt);
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (slashAnim > 0) slashAnim = Math.max(0, slashAnim - dt * 6.5);
+    pandaXOffset *= Math.pow(0.001, dt);
+
+    const cx = W * 0.5;
+    const groundY = H * 0.72;
+
+    if (boss) {
+      boss.timer -= dt;
+      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      if (boss.shake > 0) boss.shake = Math.max(0, boss.shake - dt);
+      if (boss.timer <= 0) {
+        // Boss escapes & damages player
+        hp -= 1;
+        combo = 0;
+        playMissSound();
+        shake(0.3, 9);
+        addFloatText(cx, groundY - 105, '💥 보스 반격! 체력 -1', '#ff6b6b', 20);
+        boss = null;
+        nextBossAt = kills + 30;
+        if (hp <= 0) {
+          endGame();
+          return;
+        }
+      }
+    } else {
+      // Spawn enemies
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        const minGap = 0.34;
+        const maxGap = Math.max(0.46, 0.96 - kills * 0.009);
+        spawnTimer = minGap + Math.random() * (maxGap - minGap);
+      }
+
+      // Move enemies toward center
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        e.hopPhase += dt * 9;
+        if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+        e.x -= e.side * e.speed * dt;
+
+        // Reached panda!
+        if (Math.abs(e.x - cx) < 28) {
+          enemies.splice(i, 1);
+          if (invulnTimer <= 0 && feverTimer <= 0) {
+            hp -= 1;
+            combo = 0;
+            invulnTimer = 0.45;
+            playMissSound();
+            shake(0.25, 8);
+            emitParticles(cx, groundY - 30, '#ff6b6b', 14, 200);
+            addFloatText(cx, groundY - 90, '💔 피격! 체력 -1', '#ff6b6b', 18);
+            if (hp <= 0) {
+              endGame();
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 420 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Slices
+    for (let i = slices.length - 1; i >= 0; i--) {
+      const s = slices[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 480 * dt;
+      s.rot += s.vrot * dt;
+      s.life -= dt;
+      if (s.life <= 0) slices.splice(i, 1);
+    }
+
+    // Floating texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+  }
+
+  // Drawing helpers
+  function drawBackground() {
+    // Sunlit emerald bamboo forest gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    if (feverTimer > 0) {
+      sky.addColorStop(0, '#0f3d2e');
+      sky.addColorStop(0.65, '#1b5e43');
+      sky.addColorStop(1, '#0b251b');
+    } else {
+      sky.addColorStop(0, '#a3d9b1');
+      sky.addColorStop(0.45, '#52b788');
+      sky.addColorStop(1, '#1b4332');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Diagonal sunbeams
+    ctx.save();
+    ctx.globalAlpha = feverTimer > 0 ? 0.16 : 0.12;
+    ctx.fillStyle = '#fff3b0';
+    for (let i = 0; i < 4; i++) {
+      const bx = W * (0.12 + i * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx + 70, 0);
+      ctx.lineTo(bx - 60, H * 0.75);
+      ctx.lineTo(bx - 130, H * 0.75);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant bamboo stalks
+    const stalkCols = ['#2d6a4f', '#1b4332', '#40916c'];
+    for (let i = 0; i < 14; i++) {
+      const sx = (i / 13) * W;
+      const w = 10 + (i % 3) * 6;
+      ctx.fillStyle = stalkCols[i % stalkCols.length];
+      ctx.globalAlpha = 0.28 + (i % 2) * 0.14;
+      ctx.fillRect(sx, 0, w, H * 0.74);
+      // Bamboo nodes
+      ctx.fillStyle = 'rgba(216, 243, 220, 0.28)';
+      for (let ny = 40 + (i % 3) * 20; ny < H * 0.72; ny += 64) {
+        ctx.fillRect(sx - 2, ny, w + 4, 3);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // Ground
+    const groundY = H * 0.72;
+    const grd = ctx.createLinearGradient(0, groundY, 0, H);
+    grd.addColorStop(0, '#2d6a4f');
+    grd.addColorStop(0.2, '#1b4332');
+    grd.addColorStop(1, '#081c15');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    // Mossy highlight strip
+    ctx.fillStyle = '#74c69d';
+    ctx.fillRect(0, groundY, W, 4);
+  }
+
+  function drawStrikeRings() {
+    if (boss) return;
+    const zone = getStrikeZone();
+    const groundY = H * 0.72;
+
+    [-1, 1].forEach((dir) => {
+      const outerX = zone.cx + dir * (feverTimer > 0 ? zone.maxDist * 1.55 : zone.maxDist);
+      const innerX = zone.cx + dir * zone.minDist;
+      const justMid = zone.cx + dir * ((zone.justMin + zone.justMax) * 0.5);
+
+      ctx.save();
+      // Strike zone band
+      ctx.fillStyle = feverTimer > 0 ? 'rgba(128, 255, 219, 0.14)' : 'rgba(183, 228, 199, 0.12)';
+      const x1 = Math.min(innerX, outerX);
+      const w = Math.abs(outerX - innerX);
+      ctx.fillRect(x1, groundY - 76, w, 76);
+
+      // JUST marker
+      ctx.strokeStyle = feverTimer > 0 ? '#80ffdb' : '#b7e4c7';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(outerX, groundY - 82);
+      ctx.lineTo(outerX, groundY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ground ring for JUST timing
+      ctx.beginPath();
+      ctx.ellipse(justMid, groundY + 2, 24, 7, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = feverTimer > 0 ? '#80ffdb' : '#d8f3dc';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  function drawPanda() {
+    const cx = W * 0.5 + pandaXOffset;
+    const groundY = H * 0.72;
+    const isStunned = stunTimer > 0;
+
+    ctx.save();
+    ctx.translate(cx, groundY);
+    if (invulnTimer > 0 && Math.floor(invulnTimer * 20) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Red warrior scarf
+    ctx.strokeStyle = '#e63946';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.quadraticCurveTo(-pandaFacing * 20, -30, -pandaFacing * 32, -20 + Math.sin(performance.now() * 0.01) * 4);
+    ctx.stroke();
+
+    // Body
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, -22, 18, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#1b4332';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Black shoulder band
+    ctx.fillStyle = '#1d1e22';
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 16, 7, 0, 0, Math.PI);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, -48, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ears
+    ctx.fillStyle = '#1d1e22';
+    ctx.beginPath();
+    ctx.arc(-13, -61, 6, 0, Math.PI * 2);
+    ctx.arc(13, -61, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes (facing dir)
+    const eyeOff = pandaFacing * 4;
+    ctx.fillStyle = '#1d1e22';
+    ctx.beginPath();
+    ctx.ellipse(-6 + eyeOff, -48, 4.5, 3.5, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(6 + eyeOff, -48, 4.5, 3.5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = isStunned ? '#ff6b6b' : '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-5 + eyeOff, -48, 1.5, 0, Math.PI * 2);
+    ctx.arc(7 + eyeOff, -48, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bamboo straw hat (삿갓)
+    ctx.fillStyle = '#e9c46a';
+    ctx.strokeStyle = '#8d6e35';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-26, -57);
+    ctx.lineTo(0, -72);
+    ctx.lineTo(26, -57);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Katana & Slash Arc
+    if (slashAnim > 0) {
+      ctx.save();
+      ctx.scale(slashDir, 1);
+      ctx.strokeStyle = feverTimer > 0 ? '#80ffdb' : '#ffffff';
+      ctx.lineWidth = 6 * slashAnim;
+      ctx.beginPath();
+      ctx.arc(18, -32, 62, -Math.PI * 0.45, Math.PI * 0.35);
+      ctx.stroke();
+
+      ctx.strokeStyle = feverTimer > 0 ? '#ffbe0b' : '#b7e4c7';
+      ctx.lineWidth = 2.5 * slashAnim;
+      ctx.beginPath();
+      ctx.arc(24, -32, 74, -Math.PI * 0.38, Math.PI * 0.28);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Held sword
+      ctx.strokeStyle = '#adb5bd';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(pandaFacing * 10, -28);
+      ctx.lineTo(pandaFacing * 34, -44);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawEnemy(e) {
+    const groundY = H * 0.72;
+    const hop = Math.abs(Math.sin(e.hopPhase)) * 5;
+    const y = groundY - hop;
+
+    ctx.save();
+    ctx.translate(e.x, y);
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, hop + 2, 18, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (e.hitFlash > 0) {
+      ctx.filter = 'brightness(1.8)';
+    }
+
+    if (e.type === 'bamboo') {
+      // Green bamboo training dummy
+      ctx.fillStyle = '#52b788';
+      ctx.strokeStyle = '#081c15';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-14, -56, 28, 54, 8);
+      ctx.fill();
+      ctx.stroke();
+      // Band & angry eyes
+      ctx.fillStyle = '#d8f3dc';
+      ctx.fillRect(-14, -32, 28, 4);
+      ctx.fillStyle = '#081c15';
+      ctx.fillRect(-8, -46, 5, 5);
+      ctx.fillRect(3, -46, 5, 5);
+    } else if (e.type === 'bronze') {
+      // Armored 2-hit dummy
+      ctx.fillStyle = e.hp === 2 ? '#b08968' : '#ddb892';
+      ctx.strokeStyle = '#3d2817';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-17, -62, 34, 60, 8);
+      ctx.fill();
+      ctx.stroke();
+      // Helmet horns
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(-14, -60);
+      ctx.lineTo(-20, -72);
+      ctx.lineTo(-6, -62);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(14, -60);
+      ctx.lineTo(20, -72);
+      ctx.lineTo(6, -62);
+      ctx.fill();
+      // HP pips
+      for (let h = 0; h < e.hp; h++) {
+        ctx.fillStyle = '#ffbe0b';
+        ctx.beginPath();
+        ctx.arc(-5 + h * 10, -80, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (e.type === 'ninja') {
+      // Purple ninja raccoon (teleports after 1st hit)
+      ctx.fillStyle = '#5a189a';
+      ctx.strokeStyle = '#240046';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-15, -54, 30, 52, 10);
+      ctx.fill();
+      ctx.stroke();
+      // Mask eyes
+      ctx.fillStyle = '#ffbe0b';
+      ctx.fillRect(-8, -44, 6, 4);
+      ctx.fillRect(2, -44, 6, 4);
+      if (e.hp === 2) {
+        ctx.fillStyle = '#e0aaff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💨 회피', 0, -64);
+      }
+    } else if (e.type === 'golden') {
+      // Golden bamboo shoot bonus
+      ctx.fillStyle = '#ffb703';
+      ctx.strokeStyle = '#9b5de5';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -66);
+      ctx.lineTo(16, -12);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(-16, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ 보너스', 0, -74);
+    }
+
+    ctx.restore();
+  }
+
+  function drawBoss() {
+    if (!boss) return;
+    const groundY = H * 0.72;
+    const jx = boss.shake > 0 ? (Math.random() - 0.5) * 10 : 0;
+
+    ctx.save();
+    ctx.translate(boss.x + jx, groundY);
+    if (boss.hitFlash > 0) ctx.filter = 'brightness(1.6)';
+
+    // Giant Guardian Totem
+    ctx.fillStyle = '#6c584c';
+    ctx.strokeStyle = '#283618';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-34, -126, 68, 124, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing eyes
+    ctx.fillStyle = '#ffbe0b';
+    ctx.beginPath();
+    ctx.arc(-13, -86, 7, 0, Math.PI * 2);
+    ctx.arc(13, -86, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // HP Bar above boss
+    const bw = 90;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(-bw / 2, -152, bw, 12);
+    ctx.fillStyle = '#ff595e';
+    ctx.fillRect(-bw / 2 + 2, -150, (bw - 4) * (boss.hp / boss.maxHp), 8);
+
+    // Timer text
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`남은 시간 ${boss.timer.toFixed(1)}s`, 0, -162);
+
+    ctx.restore();
+  }
+
+  function drawHUD() {
+    if (state !== 'playing') return;
+
+    // Top-left: Hearts
+    ctx.save();
+    ctx.font = '22px sans-serif';
+    ctx.textAlign = 'left';
+    let heartsStr = '';
+    for (let i = 0; i < MAX_HP; i++) heartsStr += i < hp ? '❤️' : '🤍';
+    ctx.fillText(heartsStr, 18, 36);
+
+    // Score & Combo
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 28px sans-serif';
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 6;
+    ctx.fillText(score.toLocaleString(), 20, 72);
+
+    if (combo >= 2) {
+      ctx.fillStyle = feverTimer > 0 ? '#80ffdb' : '#ffd166';
+      ctx.font = '900 18px sans-serif';
+      ctx.fillText(`${combo} COMBO!`, 20, 98);
+    }
+
+    // Center Fever Gauge
+    const gw = Math.min(240, W * 0.42);
+    const gx = W * 0.5 - gw * 0.5;
+    const gy = 20;
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(8, 28, 21, 0.58)';
+    ctx.beginPath();
+    ctx.roundRect(gx, gy, gw, 18, 9);
+    ctx.fill();
+
+    const ratio = feverTimer > 0 ? feverTimer / 6.0 : fever / 100;
+    const barGrad = ctx.createLinearGradient(gx, 0, gx + gw, 0);
+    if (feverTimer > 0) {
+      barGrad.addColorStop(0, '#80ffdb');
+      barGrad.addColorStop(1, '#ffd166');
+    } else {
+      barGrad.addColorStop(0, '#52b788');
+      barGrad.addColorStop(1, '#95d5b2');
+    }
+    ctx.fillStyle = barGrad;
+    ctx.beginPath();
+    ctx.roundRect(gx + 2, gy + 2, Math.max(0, (gw - 4) * ratio), 14, 7);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      feverTimer > 0 ? `⚡ 질풍 무쌍 ${feverTimer.toFixed(1)}s` : `⚡ 질풍 게이지 ${Math.floor(fever)}%`,
+      W * 0.5,
+      gy + 13
+    );
+
+    // Bottom subtle touch hints
+    ctx.fillStyle = 'rgba(216, 243, 220, 0.55)';
+    ctx.font = '700 13px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('◀ 왼쪽 베기 (← / A)', 22, H - 18);
+    ctx.textAlign = 'right';
+    ctx.fillText('오른쪽 베기 (→ / D) ▶', W - 22, H - 18);
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTimer > 0) {
+      const dx = (Math.random() - 0.5) * shakeMag * 2;
+      const dy = (Math.random() - 0.5) * shakeMag * 2;
+      ctx.translate(dx, dy);
+    }
+
+    drawBackground();
+
+    // Ambient bamboo leaves
+    for (const lf of leaves) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.rot);
+      ctx.globalAlpha = lf.alpha;
+      ctx.fillStyle = '#d8f3dc';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, lf.size, lf.size * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawStrikeRings();
+
+    // Sliced halves
+    for (const s of slices) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.rot);
+      ctx.globalAlpha = Math.max(0, s.life * 1.8);
+      ctx.fillStyle = s.color;
+      ctx.fillRect(-10, -14, 20, 22);
+      ctx.restore();
+    }
+
+    // Enemies & Boss & Panda
+    for (const e of enemies) drawEnemy(e);
+    drawBoss();
+    drawPanda();
+
+    // Particles
+    for (const p of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating texts
+    for (const ft of floatingTexts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `900 ${ft.size}px -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(8, 28, 21, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    drawHUD();
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
