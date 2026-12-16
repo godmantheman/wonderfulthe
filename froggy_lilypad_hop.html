@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>개굴개굴 연못 대모험 - Froggy Lilypad Hop</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: linear-gradient(180deg, #d8f3dc 0%, #b7e4c7 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    color: #1b4332;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .top-hud {
+    width: 100%;
+    max-width: 480px;
+    padding: 8px 12px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 10;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pill {
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid #74c69d;
+    border-radius: 14px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #1b4332;
+    box-shadow: 0 2px 6px rgba(27, 67, 50, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pill.score-pill {
+    background: #ffffff;
+    border-color: #40916c;
+    font-size: 14px;
+  }
+  .fever-wrap {
+    width: 100%;
+    max-width: 480px;
+    padding: 0 12px 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fever-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: #2d6a4f;
+    white-space: nowrap;
+  }
+  .fever-bar-bg {
+    flex: 1;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1.5px solid #52b788;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .fever-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #52b788, #ffd166, #ff9f1c);
+    transition: width 0.15s ease;
+    border-radius: 999px;
+  }
+  .fever-bar-fill.active {
+    background: linear-gradient(90deg, #ffbe0b, #fb5607, #ff006e);
+    animation: pulseBar 0.4s infinite alternate;
+  }
+  @keyframes pulseBar {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.25); }
+  }
+  .btn-icon {
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid #74c69d;
+    border-radius: 12px;
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #1b4332;
+  }
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 10px;
+    min-height: 0;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 18px;
+    border: 3px solid #52b788;
+    box-shadow: 0 10px 28px rgba(27, 67, 50, 0.18);
+    background: #74c69d;
+    touch-action: none;
+  }
+  .controls-bar {
+    width: 100%;
+    max-width: 480px;
+    padding: 6px 12px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .dpad-btn {
+    flex: 1;
+    max-width: 92px;
+    height: 48px;
+    border-radius: 14px;
+    border: 2px solid #40916c;
+    background: rgba(255, 255, 255, 0.92);
+    color: #1b4332;
+    font-size: 20px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #52b788;
+    transition: transform 0.06s, box-shadow 0.06s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dpad-btn.up-btn {
+    flex: 1.35;
+    max-width: 120px;
+    background: linear-gradient(180deg, #52b788, #40916c);
+    color: #ffffff;
+    border-color: #2d6a4f;
+    box-shadow: 0 4px 0 #1b4332;
+  }
+  .dpad-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #52b788;
+  }
+  .dpad-btn.up-btn:active {
+    box-shadow: 0 1px 0 #1b4332;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(27, 67, 50, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 20;
+    border-radius: 18px;
+  }
+  .overlay.hidden {
+    display: none;
+  }
+  .modal {
+    background: #fffdf7;
+    border: 3px solid #52b788;
+    border-radius: 22px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+  }
+  .modal-emoji {
+    font-size: 46px;
+    margin-bottom: 8px;
+  }
+  .modal-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #1b4332;
+    margin-bottom: 6px;
+  }
+  .modal-sub {
+    font-size: 13px;
+    color: #40916c;
+    line-height: 1.55;
+    margin-bottom: 16px;
+  }
+  .guide-box {
+    background: #f0fdf4;
+    border: 1.5px solid #b7e4c7;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #2d6a4f;
+    text-align: left;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  .start-btn {
+    width: 100%;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #40916c, #2d6a4f);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(45, 106, 79, 0.35);
+  }
+  .start-btn:active {
+    transform: scale(0.98);
+  }
+  .stats-row {
+    display: flex;
+    justify-content: space-around;
+    background: #f0fdf4;
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 16px;
+    border: 1.5px solid #b7e4c7;
+  }
+  .stat-item strong {
+    display: block;
+    font-size: 20px;
+    color: #1b4332;
+  }
+  .stat-item span {
+    font-size: 11px;
+    color: #52b788;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-hud">
+  <div class="hud-group">
+    <div class="pill" id="heartsPill">❤️❤️❤️</div>
+    <div class="pill score-pill">🏆 <span id="scoreText">0</span></div>
+    <div class="pill" id="bestPill">⭐ <span id="bestText">0</span></div>
+  </div>
+  <div class="hud-group">
+    <div class="pill" id="comboPill" style="display:none; background:#fff3cd; border-color:#ffb703; color:#b45309;">x1</div>
+    <button class="btn-icon" id="soundBtn" title="소리 켜기/끄기">🔊</button>
+  </div>
+</div>
+
+<div class="fever-wrap">
+  <span class="fever-label" id="feverLabel">⚡ 피버 0%</span>
+  <div class="fever-bar-bg">
+    <div class="fever-bar-fill" id="feverBar"></div>
+  </div>
+</div>
+
+<div class="stage-wrap">
+  <canvas id="gameCanvas" width="432" height="624"></canvas>
+
+  <div class="overlay" id="startOverlay">
+    <div class="modal">
+      <div class="modal-emoji">🐸🪷</div>
+      <div class="modal-title">개굴개굴 연못 대모험</div>
+      <div class="modal-sub">햇살 가득한 수련 연못을 폴짝폴짝 건너<br>최고 기록에 도전하세요!</div>
+      <div class="guide-box">
+        • <b>이동:</b> 방향키 / WASD / 스와이프 / 하단 버튼<br>
+        • <b>발판:</b> 통나무·거북이·연잎을 밟고 건너세요<br>
+        • <b>주의:</b> 보라 연잎은 밟으면 1.3초 뒤 가라앉아요!<br>
+        • <b>피버:</b> 🦟 잠자리로 100%가 되면 6초간 무적 & 2배!
+      </div>
+      <button class="start-btn" id="startBtn">연못으로 출발 ▶</button>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="gameOverOverlay">
+    <div class="modal">
+      <div class="modal-emoji">🐸💧</div>
+      <div class="modal-title">모험 종료!</div>
+      <div class="modal-sub" id="gameOverMsg">연못 여행이 끝났어요.</div>
+      <div class="stats-row">
+        <div class="stat-item">
+          <strong id="finalScore">0</strong>
+          <span>최종 점수</span>
+        </div>
+        <div class="stat-item">
+          <strong id="finalDist">0m</strong>
+          <span>전진 거리</span>
+        </div>
+        <div class="stat-item">
+          <strong id="finalBest">0</strong>
+          <span>최고 기록</span>
+        </div>
+      </div>
+      <button class="start-btn" id="retryBtn">다시 도전하기 ▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="controls-bar">
+  <button class="dpad-btn" id="btnLeft" aria-label="왼쪽">◀</button>
+  <button class="dpad-btn" id="btnDown" aria-label="아래">▼</button>
+  <button class="dpad-btn up-btn" id="btnUp" aria-label="위로 점프">▲</button>
+  <button class="dpad-btn" id="btnRight" aria-label="오른쪽">▶</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const COLS = 9;
+  const TILE = 48;
+  const VIEW_W = COLS * TILE; // 432
+  const VIEW_H = 624; // 13 rows
+
+  const BEST_KEY = 'froggy_lilypad_hop_best_v1';
+  let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+  document.getElementById('bestText').textContent = bestScore;
+
+  // Audio
+  let audioCtx = null;
+  let muted = false;
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    soundBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  function ensureAudio() {
+    if (!audioCtx && !muted) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, endFreq, dur, type = 'sine', vol = 0.14) {
+    if (muted) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+    }
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function sfxJump() {
+    playTone(260, 520, 0.11, 'sine', 0.13);
+  }
+  function sfxSplash() {
+    playTone(220, 75, 0.24, 'triangle', 0.18);
+  }
+  function sfxHit() {
+    playTone(160, 60, 0.22, 'sawtooth', 0.14);
+  }
+  function sfxBug(combo) {
+    const scale = [523, 587, 659, 784, 880, 1046];
+    const f = scale[Math.min(combo, scale.length - 1)];
+    playTone(f, f * 1.25, 0.14, 'triangle', 0.15);
+  }
+  function sfxFever() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => playTone(f, f * 1.05, 0.16, 'sine', 0.14), i * 65);
+    });
+  }
+
+  // Game State
+  let running = false;
+  let score = 0;
+  let maxRow = 2;
+  let hearts = 3;
+  let combo = 0;
+  let comboTimer = 0;
+  let fever = 0;
+  let feverTime = 0;
+  let invulnTime = 0;
+  let camY = 0; // bottom-most world row * TILE at bottom? Let's define worldY: row * TILE, screenY = VIEW_H - (worldY - camY) - TILE
+  let autoScrollStarted = false;
+  let shakeTime = 0;
+
+  const frog = {
+    x: 4 * TILE,
+    y: 2 * TILE,
+    targetX: 4 * TILE,
+    targetY: 2 * TILE,
+    startX: 4 * TILE,
+    startY: 2 * TILE,
+    hopping: false,
+    hopT: 0,
+    hopDur: 0.12,
+    dir: 0, // 0:up, 1:right, 2:down, 3:left
+    blinkT: 2
+  };
+
+  let lanes = new Map();
+  let highestGenRow = -1;
+  let particles = [];
+  let floatingTexts = [];
+  let ripples = [];
+
+  function addFloatingText(wx, wy, text, color = '#1b4332') {
+    floatingTexts.push({ wx, wy, text, color, life: 0.9, maxLife: 0.9 });
+  }
+
+  function addRipple(wx, wy, color = 'rgba(255,255,255,0.65)') {
+    ripples.push({ wx, wy, r: 6, maxR: 34, life: 0.55, color });
+  }
+
+  function addBurst(wx, wy, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const sp = 40 + Math.random() * 90;
+      particles.push({
+        wx, wy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        r: 3 + Math.random() * 3,
+        color,
+        life: 0.45 + Math.random() * 0.25
+      });
+    }
+  }
+
+  function createLane(row) {
+    if (row <= 3) {
+      // Safe starting grass
+      const rocks = new Set();
+      if (row === 0) {
+        for (let c = 0; c < COLS; c++) rocks.add(c);
+      }
+      return { row, type: 'grass', rocks, flowers: [], items: [], obstacles: [], platforms: [] };
+    }
+
+    // Difficulty scales gently with row
+    const diff = Math.min(1, row / 90);
+    const prev = lanes.get(row - 1);
+    let type = 'grass';
+
+    const r = Math.random();
+    if (prev && prev.type === 'grass') {
+      type = r < 0.58 ? 'river' : (r < 0.84 ? 'sand' : 'grass');
+    } else if (prev && prev.type === 'river') {
+      type = r < 0.48 ? 'river' : (r < 0.78 ? 'grass' : 'sand');
+    } else {
+      type = r < 0.45 ? 'river' : (r < 0.75 ? 'grass' : 'sand');
+    }
+
+    const lane = {
+      row,
+      type,
+      rocks: new Set(),
+      flowers: [],
+      items: [],
+      obstacles: [],
+      platforms: [],
+      subType: 'log',
+      dir: Math.random() < 0.5 ? 1 : -1,
+      speed: 0
+    };
+
+    if (type === 'grass') {
+      const rockCount = Math.floor(Math.random() * 3);
+      for (let i = 0; i < rockCount; i++) {
+        const c = Math.floor(Math.random() * COLS);
+        if (c !== 4) lane.rocks.add(c);
+      }
+      // Guarantee at least 6 open columns
+      for (let c = 0; c < COLS; c++) {
+        if (!lane.rocks.has(c) && Math.random() < 0.25) {
+          lane.flowers.push(c);
+        }
+      }
+      if (Math.random() < 0.28) {
+        const openCols = [];
+        for (let c = 0; c < COLS; c++) if (!lane.rocks.has(c)) openCols.push(c);
+        if (openCols.length) {
+          const c = openCols[Math.floor(Math.random() * openCols.length)];
+          lane.items.push({
+            col: c,
+            x: c * TILE + TILE / 2,
+            kind: Math.random() < 0.12 && hearts < 3 ? 'heart' : 'bug',
+            collected: false
+          });
+        }
+      }
+    } else if (type === 'sand') {
+      lane.speed = (58 + Math.random() * 55 + diff * 55) * lane.dir;
+      const count = 2 + (Math.random() < 0.45 + diff * 0.3 ? 1 : 0);
+      const spacing = (COLS * TILE + 96) / count;
+      for (let i = 0; i < count; i++) {
+        lane.obstacles.push({
+          x: i * spacing + Math.random() * 24,
+          w: 34,
+          kind: Math.random() < 0.65 ? 'crab' : 'acorn'
+        });
+      }
+      if (Math.random() < 0.32) {
+        const c = Math.floor(Math.random() * COLS);
+        lane.items.push({ col: c, x: c * TILE + TILE / 2, kind: 'bug', collected: false });
+      }
+    } else if (type === 'river') {
+      // Either moving logs/turtles OR lilypad stepping stones
+      if (Math.random() < 0.34) {
+        lane.subType = 'lilypad';
+        const padCols = new Set();
+        const count = 4 + Math.floor(Math.random() * 3);
+        // Always include near center or random valid
+        padCols.add(Math.floor(Math.random() * 3) + 3);
+        while (padCols.size < count) {
+          padCols.add(Math.floor(Math.random() * COLS));
+        }
+        padCols.forEach(c => {
+          const sinking = Math.random() < (0.28 + diff * 0.22);
+          lane.platforms.push({
+            x: c * TILE,
+            w: TILE,
+            kind: sinking ? 'sinkpad' : 'lilypad',
+            stepped: false,
+            sinkTimer: 0,
+            sunk: false,
+            respawnTimer: 0
+          });
+        });
+        if (Math.random() < 0.4) {
+          const pads = lane.platforms;
+          const p = pads[Math.floor(Math.random() * pads.length)];
+          lane.items.push({
+            col: Math.round(p.x / TILE),
+            x: p.x + TILE / 2,
+            kind: 'bug',
+            collected: false
+          });
+        }
+      } else {
+        lane.subType = Math.random() < 0.35 ? 'turtle' : 'log';
+        lane.speed = (46 + Math.random() * 44 + diff * 48) * lane.dir;
+        const count = lane.subType === 'turtle' ? 3 : (2 + (Math.random() < 0.5 ? 1 : 0));
+        const platW = lane.subType === 'turtle' ? TILE * 2 : TILE * (2 + Math.floor(Math.random() * 2));
+        const totalSpan = COLS * TILE + platW + 48;
+        const step = totalSpan / count;
+        for (let i = 0; i < count; i++) {
+          lane.platforms.push({
+            x: i * step - platW * 0.5,
+            w: platW,
+            kind: lane.subType,
+            diveCycle: lane.subType === 'turtle' && Math.random() < 0.35 ? Math.random() * 6 : -1
+          });
+        }
+      }
+    }
+
+    return lane;
+  }
+
+  function ensureLanesUpTo(targetRow) {
+    while (highestGenRow < targetRow) {
+      highestGenRow++;
+      lanes.set(highestGenRow, createLane(highestGenRow));
+    }
+    // Cleanup old lanes
+    const minKeep = Math.floor(camY / TILE) - 4;
+    for (const r of lanes.keys()) {
+      if (r < minKeep) lanes.delete(r);
+    }
+  }
+
+  function updateHUD() {
+    document.getElementById('heartsPill').textContent = '❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(Math.max(0, 3 - hearts));
+    document.getElementById('scoreText').textContent = score;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+      document.getElementById('bestText').textContent = bestScore;
+    }
+    const comboPill = document.getElementById('comboPill');
+    if (combo >= 2) {
+      comboPill.style.display = 'flex';
+      comboPill.textContent = `🔥 x${Math.min(5, 1 + Math.floor(combo / 2))}`;
+    } else {
+      comboPill.style.display = 'none';
+    }
+    const feverBar = document.getElementById('feverBar');
+    const feverLabel = document.getElementById('feverLabel');
+    if (feverTime > 0) {
+      feverBar.classList.add('active');
+      feverBar.style.width = `${Math.min(100, (feverTime / 6) * 100)}%`;
+      feverLabel.textContent = `⚡ 슈퍼 피버 ${feverTime.toFixed(1)}s`;
+    } else {
+      feverBar.classList.remove('active');
+      feverBar.style.width = `${Math.min(100, fever)}%`;
+      feverLabel.textContent = `⚡ 피버 ${Math.floor(fever)}%`;
+    }
+  }
+
+  function resetGame() {
+    lanes.clear();
+    highestGenRow = -1;
+    particles = [];
+    floatingTexts = [];
+    ripples = [];
+    score = 0;
+    maxRow = 2;
+    hearts = 3;
+    combo = 0;
+    comboTimer = 0;
+    fever = 0;
+    feverTime = 0;
+    invulnTime = 0;
+    camY = 0;
+    autoScrollStarted = false;
+    shakeTime = 0;
+
+    frog.x = 4 * TILE;
+    frog.y = 2 * TILE;
+    frog.targetX = frog.x;
+    frog.targetY = frog.y;
+    frog.startX = frog.x;
+    frog.startY = frog.y;
+    frog.hopping = false;
+    frog.hopT = 0;
+    frog.dir = 0;
+
+    ensureLanesUpTo(22);
+    updateHUD();
+  }
+
+  function startGame() {
+    ensureAudio();
+    resetGame();
+    running = true;
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('gameOverOverlay').classList.add('hidden');
+  }
+
+  function triggerGameOver(reason) {
+    running = false;
+    document.getElementById('gameOverMsg').textContent = reason;
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('finalDist').textContent = `${Math.max(0, maxRow - 2)}m`;
+    document.getElementById('finalBest').textContent = bestScore;
+    document.getElementById('gameOverOverlay').classList.remove('hidden');
+  }
+
+  function hurtFrog(reason, fellInWater = false) {
+    if (invulnTime > 0) return;
+    if (feverTime > 0 && fellInWater) {
+      // Fever bounce!
+      sfxJump();
+      addRipple(frog.x + TILE / 2, frog.y + TILE / 2, '#ffd166');
+      addFloatingText(frog.x + TILE / 2, frog.y + TILE, '⚡ 수면 튕기기!', '#d97706');
+      tryHop(0, 1, true);
+      return;
+    }
+    if (feverTime > 0) return;
+
+    hearts--;
+    combo = 0;
+    shakeTime = 0.25;
+    if (fellInWater) {
+      sfxSplash();
+      addRipple(frog.x + TILE / 2, frog.y + TILE / 2, '#ffffff');
+      addBurst(frog.x + TILE / 2, frog.y + TILE / 2, '#90e0ef', 12);
+    } else {
+      sfxHit();
+      addBurst(frog.x + TILE / 2, frog.y + TILE / 2, '#ff6b6b', 12);
+    }
+    updateHUD();
+
+    if (hearts <= 0) {
+      triggerGameOver(reason);
+      return;
+    }
+
+    invulnTime = 1.6;
+    // Recover to nearest safe grass row or a platform near camera center
+    let safeRow = Math.max(2, Math.floor(camY / TILE) + 2);
+    for (let r = Math.max(2, Math.round(frog.y / TILE)); r >= Math.floor(camY / TILE) + 1; r--) {
+      const ln = lanes.get(r);
+      if (ln && ln.type === 'grass') {
+        safeRow = r;
+        break;
+      }
+    }
+    const ln = lanes.get(safeRow);
+    let safeCol = Math.min(COLS - 1, Math.max(0, Math.round(frog.x / TILE)));
+    if (ln && ln.type === 'grass' && ln.rocks.has(safeCol)) {
+      for (let c = 0; c < COLS; c++) {
+        if (!ln.rocks.has(c)) { safeCol = c; break; }
+      }
+    } else if (ln && ln.type === 'river' && ln.platforms.length > 0) {
+      const p = ln.platforms[0];
+      safeCol = Math.min(COLS - 1, Math.max(0, Math.round(p.x / TILE)));
+    }
+    frog.hopping = false;
+    frog.x = safeCol * TILE;
+    frog.y = safeRow * TILE;
+    frog.targetX = frog.x;
+    frog.targetY = frog.y;
+    addFloatingText(frog.x + TILE / 2, frog.y + TILE, '아야! ❤️ -1', '#e63946');
+  }
+
+  function tryHop(dx, dy, force = false) {
+    if (!running) return;
+    if (frog.hopping && !force) return;
+
+    autoScrollStarted = true;
+    const curCol = Math.round(frog.x / TILE);
+    const curRow = Math.round(frog.y / TILE);
+    const nextCol = Math.max(0, Math.min(COLS - 1, curCol + dx));
+    const nextRow = curRow + dy;
+
+    if (dx > 0) frog.dir = 1;
+    else if (dx < 0) frog.dir = 3;
+    else if (dy > 0) frog.dir = 0;
+    else if (dy < 0) frog.dir = 2;
+
+    if (nextRow < Math.floor(camY / TILE)) return;
+
+    ensureLanesUpTo(nextRow + 18);
+    const targetLane = lanes.get(nextRow);
+    if (targetLane && targetLane.type === 'grass' && targetLane.rocks.has(nextCol)) {
+      // Bonk rock
+      playTone(130, 100, 0.06, 'sine', 0.08);
+      return;
+    }
+
+    if (nextCol === curCol && nextRow === curRow) return;
+
+    frog.startX = frog.x;
+    frog.startY = frog.y;
+    frog.targetX = nextCol * TILE;
+    frog.targetY = nextRow * TILE;
+    frog.hopping = true;
+    frog.hopT = 0;
+    sfxJump();
+  }
+
+  // Input listeners
+  window.addEventListener('keydown', (e) => {
+    if (!running) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        startGame();
+      }
+      return;
+    }
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') {
+      e.preventDefault();
+      tryHop(0, 1);
+    } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      tryHop(0, -1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+      e.preventDefault();
+      tryHop(-1, 0);
+    } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      tryHop(1, 0);
+    }
+  });
+
+  document.getElementById('btnUp').addEventListener('click', () => tryHop(0, 1));
+  document.getElementById('btnDown').addEventListener('click', () => tryHop(0, -1));
+  document.getElementById('btnLeft').addEventListener('click', () => tryHop(-1, 0));
+  document.getElementById('btnRight').addEventListener('click', () => tryHop(1, 0));
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+
+  // Touch swipe on canvas
+  let touchStartX = 0, touchStartY = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    if (!running) return;
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', (e) => {
+    if (!running) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    if (Math.hypot(dx, dy) < 18) {
+      tryHop(0, 1);
+      return;
+    }
+    if (Math.abs(dx) > Math.abs(dy)) {
+      tryHop(dx > 0 ? 1 : -1, 0);
+    } else {
+      tryHop(0, dy < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  function update(dt) {
+    if (!running) return;
+
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if (invulnTime > 0) invulnTime = Math.max(0, invulnTime - dt);
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) {
+        combo = 0;
+        updateHUD();
+      }
+    }
+    if (feverTime > 0) {
+      feverTime = Math.max(0, feverTime - dt);
+      updateHUD();
+    }
+
+    frog.blinkT -= dt;
+    if (frog.blinkT < -0.14) frog.blinkT = 2.2 + Math.random() * 2.5;
+
+    // Update lanes
+    const minRow = Math.floor(camY / TILE) - 2;
+    const topRow = Math.floor((camY + VIEW_H) / TILE) + 3;
+    for (let r = minRow; r <= topRow; r++) {
+      const ln = lanes.get(r);
+      if (!ln) continue;
+
+      if (ln.type === 'sand') {
+        for (const ob of ln.obstacles) {
+          ob.x += ln.speed * dt;
+          if (ln.speed > 0 && ob.x > VIEW_W + 40) ob.x = -56;
+          if (ln.speed < 0 && ob.x < -56) ob.x = VIEW_W + 40;
+        }
+      } else if (ln.type === 'river') {
+        if (ln.subType === 'lilypad') {
+          for (const p of ln.platforms) {
+            if (p.stepped && !p.sunk) {
+              p.sinkTimer += dt;
+              if (p.sinkTimer >= 1.3) {
+                p.sunk = true;
+                p.respawnTimer = 2.4;
+                addRipple(p.x + p.w / 2, r * TILE + TILE / 2, 'rgba(199,125,255,0.7)');
+              }
+            } else if (p.sunk) {
+              p.respawnTimer -= dt;
+              if (p.respawnTimer <= 0) {
+                p.sunk = false;
+                p.stepped = false;
+                p.sinkTimer = 0;
+              }
+            }
+          }
+        } else {
+          for (const p of ln.platforms) {
+            p.x += ln.speed * dt;
+            if (ln.speed > 0 && p.x > VIEW_W + 32) p.x = -p.w - 32;
+            if (ln.speed < 0 && p.x < -p.w - 32) p.x = VIEW_W + 32;
+            if (p.diveCycle >= 0) {
+              p.diveCycle = (p.diveCycle + dt) % 6;
+            }
+          }
+        }
+      }
+    }
+
+    // Update Frog Hop
+    if (frog.hopping) {
+      frog.hopT += dt / frog.hopDur;
+      if (frog.hopT >= 1) {
+        frog.hopT = 1;
+        frog.hopping = false;
+        frog.x = frog.targetX;
+        frog.y = frog.targetY;
+
+        const landedRow = Math.round(frog.y / TILE);
+        const ln = lanes.get(landedRow);
+
+        if (landedRow > maxRow) {
+          const gainedRows = landedRow - maxRow;
+          maxRow = landedRow;
+          combo++;
+          comboTimer = 1.45;
+          const mult = Math.min(5, 1 + Math.floor(combo / 2)) * (feverTime > 0 ? 2 : 1);
+          const pts = 10 * gainedRows * mult;
+          score += pts;
+          if (feverTime <= 0) {
+            fever = Math.min(100, fever + 4);
+            if (fever >= 100) {
+              fever = 0;
+              feverTime = 6;
+              sfxFever();
+              addFloatingText(frog.x + TILE / 2, frog.y + TILE + 12, '⚡ 슈퍼 개구리 피버!', '#ff9f1c');
+            }
+          }
+          updateHUD();
+        }
+
+        if (ln && ln.type === 'river') {
+          addRipple(frog.x + TILE / 2, frog.y + TILE / 2);
+        } else {
+          addBurst(frog.x + TILE / 2, frog.y + 8, '#74c69d', 5);
+        }
+      } else {
+        frog.x = frog.startX + (frog.targetX - frog.startX) * frog.hopT;
+        frog.y = frog.startY + (frog.targetY - frog.startY) * frog.hopT;
+      }
+    }
+
+    // Check landing / riding / collisions when not hopping
+    const fRow = Math.round(frog.y / TILE);
+    const curLane = lanes.get(fRow);
+    const frogCx = frog.x + TILE / 2;
+
+    if (curLane) {
+      // Collect items
+      for (const it of curLane.items) {
+        if (!it.collected && Math.abs(frogCx - it.x) < 28) {
+          it.collected = true;
+          if (it.kind === 'heart') {
+            hearts = Math.min(3, hearts + 1);
+            addBurst(it.x, fRow * TILE + TILE / 2, '#ff4d6d', 10);
+            addFloatingText(it.x, fRow * TILE + TILE, '❤️ 체력 회복!', '#e63946');
+            sfxBug(4);
+          } else {
+            const mult = feverTime > 0 ? 2 : 1;
+            const bonus = 50 * mult;
+            score += bonus;
+            sfxBug(combo);
+            addBurst(it.x, fRow * TILE + TILE / 2, '#ffd166', 10);
+            addFloatingText(it.x, fRow * TILE + TILE, `+${bonus}`, '#d97706');
+            if (feverTime <= 0) {
+              fever = Math.min(100, fever + 22);
+              if (fever >= 100) {
+                fever = 0;
+                feverTime = 6;
+                sfxFever();
+                addFloatingText(frogCx, fRow * TILE + TILE + 14, '⚡ 슈퍼 개구리 피버!', '#ff9f1c');
+              }
+            }
+          }
+          updateHUD();
+        }
+      }
+
+      if (!frog.hopping) {
+        if (curLane.type === 'sand') {
+          for (const ob of curLane.obstacles) {
+            if (frogCx > ob.x + 6 && frogCx < ob.x + ob.w - 6) {
+              hurtFrog('장난꾸러기 게와 부딪혔어요!', false);
+              break;
+            }
+          }
+        } else if (curLane.type === 'river') {
+          let onPlatform = null;
+          for (const p of curLane.platforms) {
+            if (p.sunk) continue;
+            if (p.diveCycle >= 4.6) continue; // turtle submerged
+            if (frogCx >= p.x + 4 && frogCx <= p.x + p.w - 4) {
+              onPlatform = p;
+              break;
+            }
+          }
+          if (onPlatform) {
+            if (onPlatform.kind === 'sinkpad' && !onPlatform.stepped) {
+              onPlatform.stepped = true;
+            }
+            if (curLane.subType !== 'lilypad') {
+              frog.x += curLane.speed * dt;
+              frog.targetX = frog.x;
+              if (frog.x < -TILE * 0.45 || frog.x > VIEW_W - TILE * 0.55) {
+                hurtFrog('강물 밖으로 떠내려갔어요!', true);
+              }
+            }
+          } else {
+            hurtFrog('연못 물에 풍덩 빠졌어요!', true);
+          }
+        }
+      }
+    }
+
+    // Camera follow & gentle auto-scroll
+    const desiredCamY = frog.y - TILE * 3.5;
+    if (desiredCamY > camY) {
+      camY += (desiredCamY - camY) * Math.min(1, dt * 6);
+    }
+    if (autoScrollStarted) {
+      const scrollRate = (12 + Math.min(20, maxRow * 0.22)) * dt;
+      camY += scrollRate;
+    }
+
+    if (frog.y < camY - TILE * 0.65) {
+      hurtFrog('화면 아래로 밀려났어요!', false);
+    }
+
+    // Update particles & ripples & texts
+    particles = particles.filter(p => {
+      p.wx += p.vx * dt;
+      p.wy += p.vy * dt;
+      p.life -= dt;
+      return p.life > 0;
+    });
+    ripples = ripples.filter(rp => {
+      rp.life -= dt;
+      rp.r += 48 * dt;
+      return rp.life > 0;
+    });
+    floatingTexts = floatingTexts.filter(ft => {
+      ft.wy += 28 * dt;
+      ft.life -= dt;
+      return ft.life > 0;
+    });
+  }
+
+  function worldToScreenY(wy) {
+    return VIEW_H - (wy - camY) - TILE;
+  }
+
+  function draw(nowSec) {
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    }
+
+    // Background base
+    ctx.fillStyle = '#52b788';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    const minRow = Math.floor(camY / TILE) - 1;
+    const maxDrawRow = Math.floor((camY + VIEW_H) / TILE) + 2;
+
+    // 1. Draw lanes
+    for (let r = minRow; r <= maxDrawRow; r++) {
+      const ln = lanes.get(r);
+      if (!ln) continue;
+      const sy = worldToScreenY(r * TILE);
+
+      if (ln.type === 'grass') {
+        ctx.fillStyle = r % 2 === 0 ? '#95d5b2' : '#74c69d';
+        ctx.fillRect(0, sy, VIEW_W, TILE + 1);
+        // Subtle grass tufts
+        ctx.fillStyle = '#52b788';
+        for (let c = 0; c < COLS; c++) {
+          if ((r + c) % 3 === 0) {
+            ctx.fillRect(c * TILE + 12, sy + 16, 4, 7);
+            ctx.fillRect(c * TILE + 18, sy + 18, 3, 5);
+          }
+        }
+        // Flowers
+        for (const fc of ln.flowers) {
+          const fx = fc * TILE + 24;
+          const fy = sy + 24;
+          ctx.fillStyle = '#ffffff';
+          for (let k = 0; k < 5; k++) {
+            const a = (Math.PI * 2 * k) / 5;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(a) * 5, fy + Math.sin(a) * 5, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffd166';
+          ctx.beginPath();
+          ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Rocks
+        ln.rocks.forEach(rc => {
+          const rx = rc * TILE + 24;
+          const ry = sy + 26;
+          ctx.fillStyle = 'rgba(0,0,0,0.15)';
+          ctx.beginPath();
+          ctx.ellipse(rx, ry + 8, 17, 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#8d99ae';
+          ctx.beginPath();
+          ctx.arc(rx, ry, 16, Math.PI, 0);
+          ctx.lineTo(rx + 16, ry + 6);
+          ctx.lineTo(rx - 16, ry + 6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#edf2f4';
+          ctx.beginPath();
+          ctx.ellipse(rx - 5, ry - 6, 5, 3, -0.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (ln.type === 'sand') {
+        ctx.fillStyle = r % 2 === 0 ? '#faedcd' : '#f3e1b8';
+        ctx.fillRect(0, sy, VIEW_W, TILE + 1);
+        ctx.fillStyle = '#e9c46a';
+        for (let c = 0; c < COLS; c += 2) {
+          ctx.beginPath();
+          ctx.arc(c * TILE + 20, sy + 24, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Obstacles
+        for (const ob of ln.obstacles) {
+          const ox = ob.x + ob.w / 2;
+          const oy = sy + TILE / 2;
+          if (ob.kind === 'crab') {
+            ctx.fillStyle = '#e76f51';
+            ctx.beginPath();
+            ctx.ellipse(ox, oy + 2, 13, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Claws
+            ctx.beginPath();
+            ctx.arc(ox - 13, oy - 6, 5, 0, Math.PI * 2);
+            ctx.arc(ox + 13, oy - 6, 5, 0, Math.PI * 2);
+            ctx.fill();
+            // Eyes
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(ox - 5, oy - 6, 3, 0, Math.PI * 2);
+            ctx.arc(ox + 5, oy - 6, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1d3557';
+            ctx.beginPath();
+            ctx.arc(ox - 5, oy - 6, 1.5, 0, Math.PI * 2);
+            ctx.arc(ox + 5, oy - 6, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Acorn
+            ctx.fillStyle = '#9c6644';
+            ctx.beginPath();
+            ctx.arc(ox, oy + 2, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#7f5539';
+            ctx.beginPath();
+            ctx.arc(ox, oy - 3, 12, Math.PI, 0);
+            ctx.fill();
+          }
+        }
+      } else if (ln.type === 'river') {
+        ctx.fillStyle = r % 2 === 0 ? '#48cae4' : '#38b6d9';
+        ctx.fillRect(0, sy, VIEW_W, TILE + 1);
+        // Water shimmer
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        const shift = (nowSec * 25 * ln.dir) % 60;
+        for (let wx = -60; wx < VIEW_W + 60; wx += 72) {
+          ctx.beginPath();
+          ctx.moveTo(wx + shift, sy + 14);
+          ctx.lineTo(wx + shift + 18, sy + 14);
+          ctx.stroke();
+        }
+
+        // Platforms
+        for (const p of ln.platforms) {
+          if (p.sunk) continue;
+          const py = sy + 6;
+          if (p.kind === 'log') {
+            ctx.fillStyle = '#7f5539';
+            ctx.beginPath();
+            ctx.roundRect(p.x + 2, py, p.w - 4, TILE - 12, 10);
+            ctx.fill();
+            ctx.fillStyle = '#b08968';
+            ctx.beginPath();
+            ctx.roundRect(p.x + 6, py + 4, p.w - 12, TILE - 22, 6);
+            ctx.fill();
+          } else if (p.kind === 'turtle') {
+            const submerging = p.diveCycle >= 3.6 && p.diveCycle < 4.6;
+            const submerged = p.diveCycle >= 4.6;
+            if (!submerged) {
+              ctx.globalAlpha = submerging ? 0.5 + 0.3 * Math.sin(nowSec * 20) : 1;
+              const numTurtles = Math.max(1, Math.round(p.w / TILE));
+              for (let t = 0; t < numTurtles; t++) {
+                const tx = p.x + t * TILE + TILE / 2;
+                const ty = sy + TILE / 2;
+                ctx.fillStyle = '#2a9d8f';
+                ctx.beginPath();
+                ctx.arc(tx, ty, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#e9c46a';
+                ctx.beginPath();
+                ctx.arc(tx, ty, 10, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
+            }
+          } else {
+            // Lilypad or sinkpad
+            const lx = p.x + p.w / 2 + (p.stepped ? Math.sin(nowSec * 36) * 2.5 : 0);
+            const ly = sy + TILE / 2;
+            const scale = p.stepped ? Math.max(0.5, 1 - p.sinkTimer * 0.3) : 1;
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = p.kind === 'sinkpad' ? '#9d4edd' : '#40916c';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 19, 0.25, Math.PI * 2 - 0.25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = p.kind === 'sinkpad' ? '#c77dff' : '#74c69d';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 14, 0.35, Math.PI * 2 - 0.35);
+            ctx.closePath();
+            ctx.fill();
+            if (p.kind === 'lilypad') {
+              // Tiny pink lotus
+              ctx.fillStyle = '#ff8fab';
+              ctx.beginPath();
+              ctx.arc(-6, -5, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      // Items on lane
+      for (const it of ln.items) {
+        if (it.collected) continue;
+        const ix = it.x;
+        const iy = sy + TILE / 2 + Math.sin(nowSec * 6 + r) * 3;
+        if (it.kind === 'heart') {
+          ctx.fillStyle = '#ff4d6d';
+          ctx.beginPath();
+          ctx.arc(ix - 4, iy - 2, 5, 0, Math.PI * 2);
+          ctx.arc(ix + 4, iy - 2, 5, 0, Math.PI * 2);
+          ctx.moveTo(ix - 9, iy);
+          ctx.lineTo(ix, iy + 9);
+          ctx.lineTo(ix + 9, iy);
+          ctx.fill();
+        } else {
+          // Golden Dragonfly
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          const flap = Math.sin(nowSec * 30) * 3;
+          ctx.beginPath();
+          ctx.ellipse(ix - 7, iy - 3 + flap, 7, 3, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(ix + 7, iy - 3 + flap, 7, 3, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffb703';
+          ctx.beginPath();
+          ctx.ellipse(ix, iy, 3.5, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 2. Ripples
+    for (const rp of ripples) {
+      const sy = worldToScreenY(rp.wy) + TILE / 2;
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.life / 0.55);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rp.wx, sy, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // 3. Draw Frog
+    const fx = frog.x + TILE / 2;
+    const baseFy = worldToScreenY(frog.y) + TILE / 2;
+    const hopArc = frog.hopping ? Math.sin(frog.hopT * Math.PI) * 16 : 0;
+
+    if (invulnTime <= 0 || Math.floor(invulnTime * 12) % 2 === 0) {
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(fx, baseFy + 13, 14 - hopArc * 0.3, 6 - hopArc * 0.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const fy = baseFy - hopArc;
+      ctx.save();
+      ctx.translate(fx, fy);
+
+      if (feverTime > 0) {
+        ctx.strokeStyle = '#ffbe0b';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 21 + Math.sin(nowSec * 16) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Legs
+      ctx.fillStyle = '#2d6a4f';
+      ctx.beginPath();
+      ctx.ellipse(-12, 8, 6, 4, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(12, 8, 6, 4, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = feverTime > 0 ? '#ffd166' : '#52b788';
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 14, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Belly
+      ctx.fillStyle = '#d8f3dc';
+      ctx.beginPath();
+      ctx.ellipse(0, 5, 9, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-7, -9, 5.5, 0, Math.PI * 2);
+      ctx.arc(7, -9, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (frog.blinkT > 0) {
+        ctx.fillStyle = '#1b4332';
+        ctx.beginPath();
+        ctx.arc(-7, -9, 2.7, 0, Math.PI * 2);
+        ctx.arc(7, -9, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#1b4332';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -9); ctx.lineTo(-4, -9);
+        ctx.moveTo(4, -9); ctx.lineTo(10, -9);
+        ctx.stroke();
+      }
+
+      // Cheeks
+      ctx.fillStyle = '#ff8fab';
+      ctx.beginPath();
+      ctx.arc(-9, -1, 2.8, 0, Math.PI * 2);
+      ctx.arc(9, -1, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 4. Particles
+    for (const p of particles) {
+      const py = worldToScreenY(p.wy) + TILE / 2;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life / 0.6);
+      ctx.beginPath();
+      ctx.arc(p.wx, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    // 5. Floating texts
+    ctx.font = '800 14px sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+      const ty = worldToScreenY(ft.wy) + TILE / 2;
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(ft.text, ft.wx + 1, ty + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.wx, ty);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    draw(now / 1000);
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
