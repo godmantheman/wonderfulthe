@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>마카롱 톡톡: 달빛 베이커리 - Macaron Pop</title>
+<style>
+  :root {
+    --bg-top: #261c36;
+    --bg-mid: #3a294f;
+    --bg-bot: #4f3660;
+    --cream: #fff8ee;
+    --gold: #ffd166;
+    --rose: #ff758f;
+    --mint: #72efdd;
+    --lavender: #cdb4db;
+    --cocoa: #4a2c2a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: linear-gradient(160deg, #1f162e 0%, #342347 55%, #482e57 100%);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--cream);
+    overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .app {
+    width: 100%; max-width: 480px; height: 100%; max-height: 880px;
+    display: flex; flex-direction: column; padding: 8px 10px 10px; gap: 6px;
+  }
+  .hud {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(255, 248, 238, 0.12);
+    border: 1.5px solid rgba(255, 224, 178, 0.28);
+    border-radius: 16px; padding: 6px 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(15, 8, 28, 0.28);
+  }
+  .hud-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: rgba(24, 14, 40, 0.45);
+    border: 1px solid rgba(255, 235, 200, 0.22);
+    border-radius: 999px; padding: 4px 9px;
+    font-size: 13px; font-weight: 800; letter-spacing: -0.2px;
+  }
+  .pill.gold { color: #ffe07d; border-color: rgba(255, 209, 102, 0.5); }
+  .pill.balls { color: #ffb3c6; border-color: rgba(255, 117, 143, 0.45); }
+  .icon-btn {
+    border: 1px solid rgba(255, 235, 200, 0.28);
+    background: rgba(24, 14, 40, 0.5);
+    color: var(--cream); border-radius: 12px;
+    width: 34px; height: 34px; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+
+  .fever-wrap {
+    display: flex; align-items: center; gap: 8px; padding: 0 4px;
+    font-size: 12px; font-weight: 800; color: #ffe6a7;
+  }
+  .fever-bar {
+    flex: 1; height: 9px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden; border: 1px solid rgba(255, 224, 178, 0.25);
+  }
+  .fever-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ff758f, #ffd166, #72efdd);
+    border-radius: 999px; transition: width 0.22s ease;
+  }
+
+  .stage-wrap {
+    position: relative; flex: 1; min-height: 0;
+    border-radius: 22px; overflow: hidden;
+    border: 2px solid rgba(255, 226, 179, 0.35);
+    box-shadow: 0 14px 36px rgba(10, 5, 22, 0.48), inset 0 0 28px rgba(255, 220, 180, 0.08);
+    background: linear-gradient(180deg, #2b1e3f 0%, #3d2a56 50%, #523868 100%);
+    touch-action: none;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block;
+    cursor: crosshair;
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(24, 14, 38, 0.82);
+    backdrop-filter: blur(7px);
+    padding: 22px; text-align: center; z-index: 5;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    width: 100%; max-width: 360px;
+    background: linear-gradient(180deg, rgba(255, 248, 238, 0.98), rgba(255, 236, 214, 0.96));
+    color: #3a2334; border-radius: 24px; padding: 22px 18px;
+    border: 2px solid #ffd166;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .emoji-hero { font-size: 44px; line-height: 1.1; margin-bottom: 6px; }
+  .title { font-size: 23px; font-weight: 900; color: #43223b; margin: 0 0 6px; letter-spacing: -0.5px; }
+  .subtitle { font-size: 13.5px; color: #6c4960; line-height: 1.45; margin: 0 0 14px; font-weight: 600; }
+  .guide {
+    text-align: left; background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(180, 120, 140, 0.25);
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 16px;
+    font-size: 12.5px; color: #4f3145; line-height: 1.55; font-weight: 600;
+  }
+  .guide div { margin: 2px 0; }
+  .btn-primary {
+    width: 100%; border: none; border-radius: 16px; padding: 13px 18px;
+    background: linear-gradient(135deg, #ff758f, #ff9e6d);
+    color: #fff; font-size: 16px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 6px 18px rgba(255, 117, 143, 0.42);
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .stats-row {
+    display: flex; justify-content: center; gap: 10px; margin: 10px 0 14px;
+  }
+  .stat-box {
+    flex: 1; background: rgba(255, 255, 255, 0.8);
+    border-radius: 12px; padding: 8px; border: 1px solid rgba(180, 120, 140, 0.22);
+  }
+  .stat-label { font-size: 11px; color: #7a576c; font-weight: 700; }
+  .stat-val { font-size: 18px; color: #3a2334; font-weight: 900; margin-top: 2px; }
+
+  .bottom-hint {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 2px 4px; font-size: 11.5px; color: rgba(255, 240, 220, 0.78); font-weight: 600;
+  }
+  .controls-bar {
+    display: flex; gap: 6px;
+  }
+  .ctrl-btn {
+    border: 1px solid rgba(255, 235, 200, 0.28);
+    background: rgba(255, 248, 238, 0.14);
+    color: var(--cream); border-radius: 10px; padding: 6px 12px;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .ctrl-btn:active { background: rgba(255, 209, 102, 0.35); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="pill" id="stagePill">🥐 Lv.1</div>
+      <div class="pill gold" id="targetPill">🌟 0</div>
+      <div class="pill balls" id="ballsPill">🍬 10</div>
+    </div>
+    <div class="hud-group">
+      <div class="pill" id="scorePill">⭐ 0</div>
+      <button class="icon-btn" id="soundBtn" title="효과음 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div class="fever-wrap">
+    <span id="feverLabel">🔥 SWEET FEVER 0%</span>
+    <div class="fever-bar"><div class="fever-fill" id="feverFill"></div></div>
+    <span id="bestLabel" style="color:#ffd166;">🏆 0</span>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <div class="emoji-hero">🧁🌟</div>
+        <h1 class="title">마카롱 톡톡: 달빛 베이커리</h1>
+        <p class="subtitle">포근한 달빛 베이커리 오븐 속에서 슈가볼을 쏘아 올려<br>황금 마카롱을 모두 톡톡 터뜨려 보세요!</p>
+        <div class="guide">
+          <div>• <b>조준·발사</b>: 화면 드래그/클릭 또는 ◀ ▶ + Space</div>
+          <div>• <b>목표</b>: 반짝이는 <b>🌟 황금 마카롱</b>을 전부 깨면 클리어!</div>
+          <div>• <b>특수</b>: <b>💣 초코폭탄</b> 연쇄 폭발 · <b>🌈 캔디</b> 2배 멀티볼 · <b>🍩 도넛</b> 고반발!</div>
+          <div>• <b>접시</b>: 아래 움직이는 접시에 들어가면 <b>공 +1개</b> 보너스!</div>
+        </div>
+        <button class="btn-primary" id="startBtn">오븐 열기 ▶</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="card">
+        <div class="emoji-hero" id="endEmoji">🎉</div>
+        <h2 class="title" id="endTitle">베이킹 완성!</h2>
+        <p class="subtitle" id="endSub">달콤한 마카롱이 오븐 가득 구워졌어요.</p>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">이번 점수</div>
+            <div class="stat-val" id="endScore">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">최고 기록</div>
+            <div class="stat-val" id="endBest">0</div>
+          </div>
+        </div>
+        <button class="btn-primary" id="retryBtn">다시 굽기 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-hint">
+    <span>드래그로 포물선 조준 후 놓으면 발사!</span>
+    <div class="controls-bar">
+      <button class="ctrl-btn" id="leftBtn">◀</button>
+      <button class="ctrl-btn" id="fireBtn">발사!</button>
+      <button class="ctrl-btn" id="rightBtn">▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'macaron_pop_bounce_best_v1';
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+
+  const stagePill = document.getElementById('stagePill');
+  const targetPill = document.getElementById('targetPill');
+  const ballsPill = document.getElementById('ballsPill');
+  const scorePill = document.getElementById('scorePill');
+  const feverLabel = document.getElementById('feverLabel');
+  const feverFill = document.getElementById('feverFill');
+  const bestLabel = document.getElementById('bestLabel');
+  const soundBtn = document.getElementById('soundBtn');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const endEmoji = document.getElementById('endEmoji');
+  const endTitle = document.getElementById('endTitle');
+  const endSub = document.getElementById('endSub');
+  const endScore = document.getElementById('endScore');
+  const endBest = document.getElementById('endBest');
+
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const fireBtn = document.getElementById('fireBtn');
+
+  // Virtual coordinate system (420 x 620)
+  const VW = 420;
+  const VH = 620;
+  const GRAVITY = 520;
+  const LAUNCH_SPEED = 670;
+  const BALL_R = 9;
+  const SHOOTER_X = VW / 2;
+  const SHOOTER_Y = 38;
+
+  let soundOn = true;
+  let audioCtx = null;
+  const SCALE_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50, 1174.66, 1318.51];
+
+  function ensureAudio() {
+    if (!soundOn) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(freq, dur = 0.11, type = 'sine', vol = 0.14, slide = 1) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slide !== 1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function playBounceSound(combo, kind) {
+    if (kind === 'bomb') {
+      playTone(130, 0.28, 'sawtooth', 0.18, 0.35);
+      playTone(220, 0.22, 'triangle', 0.14, 0.5);
+      return;
+    }
+    if (kind === 'multi') {
+      playTone(660, 0.12, 'triangle', 0.15, 1.5);
+      setTimeout(() => playTone(990, 0.16, 'sine', 0.14, 1.3), 55);
+      return;
+    }
+    if (kind === 'donut') {
+      playTone(340, 0.15, 'sine', 0.15, 1.65);
+      return;
+    }
+    const idx = Math.min(SCALE_NOTES.length - 1, Math.max(0, combo - 1));
+    const base = SCALE_NOTES[idx];
+    playTone(base, 0.13, kind === 'gold' ? 'triangle' : 'sine', kind === 'gold' ? 0.16 : 0.12);
+    if (kind === 'gold') {
+      setTimeout(() => playTone(base * 1.5, 0.14, 'sine', 0.1), 40);
+    }
+  }
+
+  function playCatchSound() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.14, 'triangle', 0.13), i * 55);
+    });
+  }
+
+  function playClearSound() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.22, 'triangle', 0.15), i * 80);
+    });
+  }
+
+  soundBtn.addEventListener('click', () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+    if (soundOn) playTone(660, 0.09);
+  });
+
+  // Game State
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+  let score = 0;
+  let stage = 1;
+  let ballsLeft = 10;
+  let fever = 0;
+  let feverActive = false;
+  let aimAngle = Math.PI / 2; // radians: 0.18..PI-0.18 (downward)
+  let state = 'start'; // 'start' | 'aim' | 'shooting' | 'stageClear' | 'gameover'
+
+  let pegs = [];
+  let balls = [];
+  let particles = [];
+  let floatTexts = [];
+  let shotCombo = 0;
+  let stageClearTimer = 0;
+  let screenShake = 0;
+
+  // Catcher tray
+  const tray = {
+    x: VW / 2,
+    y: VH - 28,
+    w: 92,
+    h: 18,
+    vx: 118
+  };
+
+  // Decorative background sparkles
+  const stars = Array.from({ length: 28 }, (_, i) => ({
+    x: (i * 73 + 29) % VW,
+    y: (i * 119 + 41) % (VH - 80),
+    r: (i % 3) + 1,
+    phase: i * 0.7
+  }));
+
+  const PASTEL_COLORS = [
+    { fill: '#ff8fab', rim: '#ffc2d1', name: '딸기' },
+    { fill: '#72efdd', rim: '#c7f9cc', name: '민트' },
+    { fill: '#ffe07d', rim: '#fff3b0', name: '레몬' },
+    { fill: '#cdb4db', rim: '#ede0f5', name: '라벤더' }
+  ];
+
+  function buildStage(lv) {
+    pegs = [];
+    balls = [];
+    shotCombo = 0;
+
+    const pattern = (lv - 1) % 4;
+    const cols = 8;
+    const rows = 6;
+    const startX = 56;
+    const stepX = (VW - 112) / (cols - 1);
+    const startY = 148;
+    const stepY = 52;
+
+    const candidates = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const offsetX = (r % 2 === 1) ? stepX * 0.45 : 0;
+        let x = startX + c * stepX + offsetX;
+        let y = startY + r * stepY;
+        if (x > VW - 42) continue;
+
+        // Pattern mask for variety
+        if (pattern === 1 && (r + c) % 4 === 0 && r > 0 && r < 5) continue;
+        if (pattern === 2 && Math.abs(c - 3.5) + Math.abs(r - 2.5) > 4.6) continue;
+        if (pattern === 3 && r % 2 === 1 && (c === 0 || c === cols - 1)) continue;
+
+        candidates.push({ x, y, r, c });
+      }
+    }
+
+    // Shuffle indices for special pegs
+    const idxs = candidates.map((_, i) => i);
+    for (let i = idxs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+    }
+
+    const goldCount = Math.min(14, 7 + lv * 2);
+    const bombCount = Math.min(4, 2 + Math.floor(lv / 2));
+    const multiCount = 2;
+    const donutCount = Math.min(4, 2 + Math.floor(lv / 2));
+
+    const goldSet = new Set(idxs.slice(0, goldCount));
+    const bombSet = new Set(idxs.slice(goldCount, goldCount + bombCount));
+    const multiSet = new Set(idxs.slice(goldCount + bombCount, goldCount + bombCount + multiCount));
+    const donutSet = new Set(idxs.slice(goldCount + bombCount + multiCount, goldCount + bombCount + multiCount + donutCount));
+
+    candidates.forEach((pt, i) => {
+      let kind = 'normal';
+      if (goldSet.has(i)) kind = 'gold';
+      else if (bombSet.has(i)) kind = 'bomb';
+      else if (multiSet.has(i)) kind = 'multi';
+      else if (donutSet.has(i)) kind = 'donut';
+
+      const color = PASTEL_COLORS[(pt.r + pt.c) % PASTEL_COLORS.length];
+      pegs.push({
+        x: pt.x,
+        y: pt.y,
+        r: kind === 'donut' ? 16 : (kind === 'gold' ? 14 : 13),
+        kind,
+        color,
+        alive: true,
+        hitAnim: 0,
+        donutHits: 0
+      });
+    });
+
+    ballsLeft = Math.max(8, 11 - Math.floor((lv - 1) / 3));
+    tray.vx = 115 + Math.min(90, (lv - 1) * 14);
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const remainingGold = pegs.filter(p => p.alive && p.kind === 'gold').length;
+    stagePill.textContent = `🥐 Lv.${stage}`;
+    targetPill.textContent = `🌟 ${remainingGold}`;
+    ballsPill.textContent = `🍬 ${ballsLeft}`;
+    scorePill.textContent = `⭐ ${score.toLocaleString()}`;
+    bestLabel.textContent = `🏆 ${bestScore.toLocaleString()}`;
+    feverLabel.textContent = feverActive ? '🔥 FEVER 2X!' : `🔥 SWEET FEVER ${Math.round(fever)}%`;
+    feverFill.style.width = `${feverActive ? 100 : Math.min(100, fever)}%`;
+  }
+
+  function addScore(pts, x, y, label) {
+    const mult = feverActive ? 2 : 1;
+    const total = pts * mult;
+    score += total;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    floatTexts.push({
+      x, y,
+      text: label || `+${total}`,
+      vy: -42,
+      life: 0.85,
+      maxLife: 0.85,
+      color: feverActive ? '#72efdd' : '#ffe07d'
+    });
+    updateHUD();
+  }
+
+  function spawnParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 50 + Math.random() * 140;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 30,
+        r: 2.5 + Math.random() * 3.5,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7
+      });
+    }
+  }
+
+  function explodeBomb(bx, by) {
+    screenShake = 9;
+    spawnParticles(bx, by, '#ff9f1c', 22);
+    spawnParticles(bx, by, '#5c332d', 14);
+    pegs.forEach(p => {
+      if (!p.alive || p.kind === 'donut') return;
+      const dx = p.x - bx;
+      const dy = p.y - by;
+      if (dx * dx + dy * dy <= 76 * 76) {
+        triggerPegHit(p, null, true);
+      }
+    });
+  }
+
+  function triggerPegHit(peg, ball, fromBomb = false) {
+    if (!peg.alive) return;
+    shotCombo++;
+
+    if (peg.kind === 'donut') {
+      peg.hitAnim = 1;
+      peg.donutHits++;
+      playBounceSound(shotCombo, 'donut');
+      spawnParticles(peg.x, peg.y, '#ffd166', 7);
+      addScore(40, peg.x, peg.y - 12, '+40 🍩');
+      if (ball) {
+        ball.vy = Math.min(ball.vy, -360);
+        ball.vx *= 1.08;
+      }
+      if (peg.donutHits >= 5) {
+        peg.alive = false;
+        spawnParticles(peg.x, peg.y, '#ffb703', 12);
+      }
+      return;
+    }
+
+    peg.alive = false;
+    if (!fromBomb) playBounceSound(shotCombo, peg.kind);
+
+    if (peg.kind === 'gold') {
+      spawnParticles(peg.x, peg.y, '#ffd166', 16);
+      const pts = 150 + Math.min(250, (shotCombo - 1) * 30);
+      addScore(pts, peg.x, peg.y - 10);
+      fever = Math.min(100, fever + 22);
+    } else if (peg.kind === 'bomb') {
+      addScore(120, peg.x, peg.y - 10, '💣 BOOM!');
+      explodeBomb(peg.x, peg.y);
+      fever = Math.min(100, fever + 15);
+    } else if (peg.kind === 'multi') {
+      spawnParticles(peg.x, peg.y, '#72efdd', 16);
+      addScore(100, peg.x, peg.y - 10, '🌈 x2!');
+      if (ball && balls.length < 6) {
+        const speed = Math.hypot(ball.vx, ball.vy);
+        balls.push({
+          x: ball.x,
+          y: ball.y,
+          vx: -ball.vx * 0.9 + (Math.random() - 0.5) * 80,
+          vy: Math.min(-180, -Math.abs(ball.vy) * 0.85),
+          stuckTime: 0,
+          trail: []
+        });
+        if (speed < 200) balls[balls.length - 1].vy = -260;
+      }
+      fever = Math.min(100, fever + 16);
+    } else {
+      spawnParticles(peg.x, peg.y, peg.color.fill, 10);
+      const pts = 30 + Math.min(120, (shotCombo - 1) * 15);
+      addScore(pts, peg.x, peg.y - 8);
+      fever = Math.min(100, fever + 7);
+    }
+
+    if (!feverActive && fever >= 100) {
+      feverActive = true;
+      fever = 100;
+      floatTexts.push({
+        x: VW / 2, y: 120,
+        text: '🔥 SWEET FEVER 2X!',
+        vy: -24, life: 1.2, maxLife: 1.2, color: '#72efdd'
+      });
+    }
+    updateHUD();
+  }
+
+  function fireBall() {
+    if (state !== 'aim' || ballsLeft <= 0) return;
+    ensureAudio();
+    ballsLeft--;
+    shotCombo = 0;
+    const vx = Math.cos(aimAngle) * LAUNCH_SPEED;
+    const vy = Math.sin(aimAngle) * LAUNCH_SPEED;
+    balls.push({
+      x: SHOOTER_X + Math.cos(aimAngle) * 24,
+      y: SHOOTER_Y + Math.sin(aimAngle) * 24,
+      vx, vy,
+      stuckTime: 0,
+      trail: []
+    });
+    state = 'shooting';
+    playTone(440, 0.09, 'triangle', 0.13, 1.45);
+    updateHUD();
+  }
+
+  function setAimFromClient(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const vx = ((clientX - rect.left) / rect.width) * VW;
+    const vy = ((clientY - rect.top) / rect.height) * VH;
+    const dx = vx - SHOOTER_X;
+    const dy = Math.max(24, vy - SHOOTER_Y);
+    let ang = Math.atan2(dy, dx);
+    ang = Math.max(0.16, Math.min(Math.PI - 0.16, ang));
+    aimAngle = ang;
+  }
+
+  let pointerDown = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state !== 'aim') return;
+    pointerDown = true;
+    setAimFromClient(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (state !== 'aim') return;
+    if (pointerDown || e.pointerType === 'mouse') {
+      setAimFromClient(e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (!pointerDown) return;
+    pointerDown = false;
+    if (state === 'aim') {
+      setAimFromClient(e.clientX, e.clientY);
+      fireBall();
+    }
+  });
+
+  // Keyboard & button controls
+  const keys = { left: false, right: false };
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (state === 'aim') {
+        e.preventDefault();
+        fireBall();
+      } else if (state === 'start') {
+        startGame();
+      } else if (state === 'gameover') {
+        startGame();
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  leftBtn.addEventListener('pointerdown', () => { keys.left = true; });
+  leftBtn.addEventListener('pointerup', () => { keys.left = false; });
+  leftBtn.addEventListener('pointerleave', () => { keys.left = false; });
+  rightBtn.addEventListener('pointerdown', () => { keys.right = true; });
+  rightBtn.addEventListener('pointerup', () => { keys.right = false; });
+  rightBtn.addEventListener('pointerleave', () => { keys.right = false; });
+  fireBtn.addEventListener('click', () => fireBall());
+
+  function startGame() {
+    ensureAudio();
+    score = 0;
+    stage = 1;
+    fever = 0;
+    feverActive = false;
+    aimAngle = Math.PI / 2;
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    buildStage(stage);
+    state = 'aim';
+    playTone(523.25, 0.12, 'triangle', 0.14, 1.25);
+  }
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  function endGame(wonAll = false) {
+    state = 'gameover';
+    endScore.textContent = score.toLocaleString();
+    endBest.textContent = bestScore.toLocaleString();
+    if (wonAll) {
+      endEmoji.textContent = '👑';
+      endTitle.textContent = '마스터 파티시에!';
+      endSub.textContent = '모든 스테이지의 황금 마카롱을 구워냈어요!';
+    } else {
+      endEmoji.textContent = '🧁';
+      endTitle.textContent = `Lv.${stage} 오븐 마감!`;
+      endSub.textContent = '슈가볼을 모두 썼어요. 한 판 더 도전해 볼까요?';
+    }
+    endOverlay.classList.remove('hidden');
+  }
+
+  function resizeCanvas() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let lastTs = performance.now();
+
+  function step(dt) {
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+
+    // Aim key adjustment
+    if (state === 'aim') {
+      if (keys.left) aimAngle = Math.min(Math.PI - 0.16, aimAngle + dt * 1.45);
+      if (keys.right) aimAngle = Math.max(0.16, aimAngle - dt * 1.45);
+    }
+
+    // Tray movement
+    const curTrayW = feverActive ? 132 : tray.w;
+    tray.x += tray.vx * dt;
+    const minX = curTrayW / 2 + 12;
+    const maxX = VW - curTrayW / 2 - 12;
+    if (tray.x < minX) { tray.x = minX; tray.vx = Math.abs(tray.vx); }
+    if (tray.x > maxX) { tray.x = maxX; tray.vx = -Math.abs(tray.vx); }
+
+    // Peg animations
+    pegs.forEach(p => {
+      if (p.hitAnim > 0) p.hitAnim = Math.max(0, p.hitAnim - dt * 4);
+    });
+
+    // Balls physics (sub-stepped for crisp collision)
+    if (state === 'shooting') {
+      const sub = 3;
+      const sdt = dt / sub;
+      for (let s = 0; s < sub; s++) {
+        for (let i = balls.length - 1; i >= 0; i--) {
+          const b = balls[i];
+          b.vy += GRAVITY * sdt;
+          b.x += b.vx * sdt;
+          b.y += b.vy * sdt;
+
+          // Wall bounce
+          if (b.x < BALL_R + 6) {
+            b.x = BALL_R + 6;
+            b.vx = Math.abs(b.vx) * 0.92;
+            playTone(300, 0.04, 'sine', 0.05);
+          } else if (b.x > VW - BALL_R - 6) {
+            b.x = VW - BALL_R - 6;
+            b.vx = -Math.abs(b.vx) * 0.92;
+            playTone(300, 0.04, 'sine', 0.05);
+          }
+          if (b.y < BALL_R + 6) {
+            b.y = BALL_R + 6;
+            b.vy = Math.abs(b.vy) * 0.85;
+          }
+
+          // Peg collisions
+          for (let j = 0; j < pegs.length; j++) {
+            const p = pegs[j];
+            if (!p.alive) continue;
+            const dx = b.x - p.x;
+            const dy = b.y - p.y;
+            const minD = BALL_R + p.r;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= minD * minD) {
+              const dist = Math.max(0.001, Math.sqrt(d2));
+              const nx = dx / dist;
+              const ny = dy / dist;
+              b.x = p.x + nx * (minD + 0.5);
+              b.y = p.y + ny * (minD + 0.5);
+
+              const dot = b.vx * nx + b.vy * ny;
+              const restitution = p.kind === 'donut' ? 1.12 : 0.86;
+              b.vx = (b.vx - 2 * dot * nx) * restitution;
+              b.vy = (b.vy - 2 * dot * ny) * restitution;
+
+              // Cap max speed
+              const sp = Math.hypot(b.vx, b.vy);
+              if (sp > 760) {
+                b.vx = (b.vx / sp) * 760;
+                b.vy = (b.vy / sp) * 760;
+              }
+              triggerPegHit(p, b);
+            }
+          }
+
+          // Tray catch
+          if (b.vy > 0 && b.y >= tray.y - tray.h / 2 - BALL_R && b.y <= tray.y + tray.h / 2) {
+            if (Math.abs(b.x - tray.x) <= curTrayW / 2 + 4) {
+              ballsLeft++;
+              playCatchSound();
+              spawnParticles(b.x, tray.y - 6, '#ffd166', 16);
+              addScore(300, b.x, tray.y - 20, '공 +1! 🍬');
+              balls.splice(i, 1);
+              continue;
+            }
+          }
+
+          // Out of bounds
+          if (b.y > VH + 24) {
+            balls.splice(i, 1);
+            continue;
+          }
+        }
+      }
+
+      // Trail update
+      balls.forEach(b => {
+        b.trail.push({ x: b.x, y: b.y });
+        if (b.trail.length > 10) b.trail.shift();
+      });
+
+      // Check stage clear
+      const remainingGold = pegs.filter(p => p.alive && p.kind === 'gold').length;
+      if (remainingGold === 0) {
+        state = 'stageClear';
+        stageClearTimer = 1.6;
+        const bonus = ballsLeft * 500;
+        if (bonus > 0) addScore(bonus, VW / 2, VH / 2 - 40, `남은 공 보너스 +${bonus}!`);
+        playClearSound();
+        spawnParticles(VW / 2, VH / 2, '#ffd166', 28);
+        balls = [];
+      } else if (balls.length === 0) {
+        // Shot finished
+        if (feverActive) {
+          feverActive = false;
+          fever = 0;
+        }
+        if (ballsLeft <= 0) {
+          endGame(false);
+        } else {
+          state = 'aim';
+        }
+        updateHUD();
+      }
+    }
+
+    if (state === 'stageClear') {
+      stageClearTimer -= dt;
+      if (stageClearTimer <= 0) {
+        stage++;
+        buildStage(stage);
+        state = 'aim';
+      }
+    }
+
+    // Particles & float texts
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.vy += 260 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const ft = floatTexts[i];
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatTexts.splice(i, 1);
+    }
+  }
+
+  function drawMacaron(p) {
+    const scale = 1 + p.hitAnim * 0.25;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(scale, scale);
+
+    if (p.kind === 'gold') {
+      // Golden glowing macaron
+      const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, p.r + 8);
+      glow.addColorStop(0, 'rgba(255, 224, 102, 0.75)');
+      glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r + 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#fff5cc';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#5c3c00';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★', 0, 1);
+    } else if (p.kind === 'bomb') {
+      ctx.fillStyle = '#4a2c2a';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff9f1c';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💣', 0, 1);
+    } else if (p.kind === 'multi') {
+      const grad = ctx.createLinearGradient(-p.r, -p.r, p.r, p.r);
+      grad.addColorStop(0, '#ff758f');
+      grad.addColorStop(0.5, '#ffd166');
+      grad.addColorStop(1, '#72efdd');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#2d1b36';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('x2', 0, 0.5);
+    } else if (p.kind === 'donut') {
+      ctx.fillStyle = '#f4a261';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff758f';
+      ctx.beginPath();
+      ctx.arc(0, -1, p.r * 0.85, Math.PI, 0);
+      ctx.arc(0, 0, p.r * 0.85, 0, Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#3a2852';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Pastel macaron with cream middle line
+      ctx.fillStyle = p.color.fill;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = p.color.rim;
+      ctx.fillRect(-p.r + 1.5, -2, (p.r - 1.5) * 2, 4);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAimPreview() {
+    if (state !== 'aim') return;
+    let px = SHOOTER_X + Math.cos(aimAngle) * 24;
+    let py = SHOOTER_Y + Math.sin(aimAngle) * 24;
+    let vx = Math.cos(aimAngle) * LAUNCH_SPEED;
+    let vy = Math.sin(aimAngle) * LAUNCH_SPEED;
+
+    ctx.save();
+    for (let i = 0; i < 20; i++) {
+      const stepDt = 0.028;
+      vy += GRAVITY * stepDt;
+      px += vx * stepDt;
+      py += vy * stepDt;
+      if (px < BALL_R + 6) { px = BALL_R + 6; vx = Math.abs(vx) * 0.92; }
+      if (px > VW - BALL_R - 6) { px = VW - BALL_R - 6; vx = -Math.abs(vx) * 0.92; }
+
+      const alpha = Math.max(0.1, 0.85 - i * 0.038);
+      ctx.fillStyle = `rgba(255, 232, 179, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(px, py, Math.max(2, 4.2 - i * 0.12), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function render(now) {
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const sx = cw / VW;
+    const sy = ch / VH;
+
+    ctx.save();
+    ctx.scale(sx, sy);
+
+    if (screenShake > 0) {
+      ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+
+    // Background moonlight bakery gradient
+    const bg = ctx.createLinearGradient(0, 0, 0, VH);
+    bg.addColorStop(0, feverActive ? '#3d1d4a' : '#261a3b');
+    bg.addColorStop(0.55, feverActive ? '#5a295e' : '#3a2852');
+    bg.addColorStop(1, '#52345d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, VW, VH);
+
+    // Subtle moon & bakery stars
+    ctx.fillStyle = 'rgba(255, 240, 200, 0.12)';
+    ctx.beginPath();
+    ctx.arc(VW - 68, 72, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    stars.forEach(st => {
+      const tw = 0.25 + 0.35 * Math.sin(now * 0.002 + st.phase);
+      ctx.fillStyle = `rgba(255, 245, 214, ${tw})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Side oven trim
+    ctx.strokeStyle = 'rgba(255, 214, 153, 0.22)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, VW - 8, VH - 8);
+
+    // Aim trajectory
+    drawAimPreview();
+
+    // Shooter pastry nozzle
+    ctx.save();
+    ctx.translate(SHOOTER_X, SHOOTER_Y);
+    ctx.rotate(aimAngle - Math.PI / 2);
+    ctx.fillStyle = '#ffe5b4';
+    ctx.beginPath();
+    ctx.moveTo(-14, -6);
+    ctx.lineTo(14, -6);
+    ctx.lineTo(8, 22);
+    ctx.lineTo(-8, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ff758f';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#ff758f';
+    ctx.beginPath();
+    ctx.arc(SHOOTER_X, SHOOTER_Y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff8ee';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Pegs
+    pegs.forEach(p => {
+      if (p.alive) drawMacaron(p);
+    });
+
+    // Catcher tray
+    const curTrayW = feverActive ? 132 : tray.w;
+    ctx.save();
+    ctx.translate(tray.x, tray.y);
+    const tGrad = ctx.createLinearGradient(-curTrayW / 2, 0, curTrayW / 2, 0);
+    tGrad.addColorStop(0, '#ffd166');
+    tGrad.addColorStop(0.5, '#fff3b0');
+    tGrad.addColorStop(1, '#ffd166');
+    ctx.fillStyle = tGrad;
+    ctx.beginPath();
+    ctx.roundRect(-curTrayW / 2, -tray.h / 2, curTrayW, tray.h, 9);
+    ctx.fill();
+    ctx.strokeStyle = '#ff758f';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#4a2c2a';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🍬 +1', 0, 0.5);
+    ctx.restore();
+
+    // Balls & trails
+    balls.forEach(b => {
+      for (let i = 0; i < b.trail.length; i++) {
+        const t = b.trail[i];
+        const ratio = (i + 1) / b.trail.length;
+        ctx.fillStyle = `rgba(255, 194, 209, ${ratio * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, BALL_R * ratio * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#fff8ee';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff758f';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    });
+
+    // Particles
+    particles.forEach(pt => {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating score texts
+    floatTexts.forEach(ft => {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.x, ft.y);
+    });
+    ctx.globalAlpha = 1;
+
+    // Stage Clear banner
+    if (state === 'stageClear') {
+      ctx.fillStyle = 'rgba(255, 248, 238, 0.94)';
+      ctx.beginPath();
+      ctx.roundRect(VW / 2 - 120, VH / 2 - 36, 240, 72, 18);
+      ctx.fill();
+      ctx.strokeStyle = '#ffd166';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#43223b';
+      ctx.font = '900 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`🥐 Lv.${stage} 완성!`, VW / 2, VH / 2 - 8);
+      ctx.font = '700 13px sans-serif';
+      ctx.fillStyle = '#ff758f';
+      ctx.fillText('다음 오븐을 준비하고 있어요...', VW / 2, VH / 2 + 16);
+    }
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.033, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    step(dt);
+    render(now);
+    requestAnimationFrame(loop);
+  }
+
+  buildStage(1);
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
