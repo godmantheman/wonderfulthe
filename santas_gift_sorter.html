@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>산타 공방: 선물 분류 대작전</title>
+<style>
+  :root {
+    --bg-wood: #3b2314;
+    --bg-panel: #52321e;
+    --cream: #fff8ec;
+    --gold: #f59e0b;
+    --red: #dc2626;
+    --green: #16a34a;
+    --amber: #d97706;
+    --slate: #475569;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at top, #5c3721 0%, #2b180d 100%);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    color: var(--cream);
+    touch-action: none;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 10px 12px 12px;
+  }
+  .hud {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    background: rgba(43, 24, 13, 0.85);
+    border: 2px solid #8c5a37;
+    border-radius: 14px;
+    padding: 8px 12px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  }
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .score-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fde68a;
+    line-height: 1.1;
+  }
+  .best-val {
+    font-size: 11px;
+    color: #d6b89c;
+    font-weight: 600;
+  }
+  .hud-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .timer-pill {
+    background: #7c2d12;
+    border: 2px solid #f59e0b;
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fffbeb;
+    min-width: 72px;
+    text-align: center;
+  }
+  .timer-pill.urgent {
+    background: #991b1b;
+    border-color: #fca5a5;
+    animation: pulse 0.55s infinite alternate;
+  }
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .hearts {
+    font-size: 15px;
+    letter-spacing: 2px;
+  }
+  .combo-txt {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+  .fever-wrap {
+    width: 100%;
+    height: 10px;
+    background: rgba(25, 13, 6, 0.85);
+    border: 1.5px solid #8c5a37;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+    position: relative;
+  }
+  .fever-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f59e0b, #ef4444, #22c55e, #fde047);
+    transition: width 0.15s ease-out;
+  }
+  .fever-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 8px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 260px;
+    margin: 8px 0;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 3px solid #9a653e;
+    box-shadow: inset 0 0 24px rgba(0,0,0,0.45), 0 8px 24px rgba(0,0,0,0.45);
+    background: #2d1b10;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .btn-sort {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px 4px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.28);
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.38);
+    transition: transform 0.06s, box-shadow 0.06s, filter 0.1s;
+    position: relative;
+  }
+  .btn-sort:active, .btn-sort.pressed {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.38);
+    filter: brightness(1.12);
+  }
+  .btn-red { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+  .btn-green { background: linear-gradient(180deg, #22c55e, #15803d); }
+  .btn-gold { background: linear-gradient(180deg, #f59e0b, #b45309); }
+  .btn-trash { background: linear-gradient(180deg, #64748b, #334155); }
+  .btn-ico { font-size: 23px; line-height: 1.1; }
+  .btn-name { font-size: 12px; }
+  .btn-key { font-size: 10px; opacity: 0.85; font-weight: 700; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(34, 18, 9, 0.88);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+  .ov-badge {
+    background: linear-gradient(135deg, #dc2626, #b45309);
+    color: #fef3c7;
+    font-size: 11px;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid #fbbf24;
+    margin-bottom: 10px;
+  }
+  .ov-title {
+    font-size: 25px;
+    font-weight: 900;
+    color: #fef3c7;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  .ov-desc {
+    font-size: 13px;
+    color: #f3e5d0;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    max-width: 340px;
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .guide-item {
+    background: rgba(82, 50, 30, 0.85);
+    border: 1px solid #8c5a37;
+    border-radius: 10px;
+    padding: 7px 9px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  .btn-start {
+    background: linear-gradient(135deg, #dc2626, #f59e0b);
+    color: #fff;
+    border: 2px solid #fde68a;
+    border-radius: 14px;
+    padding: 13px 28px;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    transition: transform 0.12s;
+  }
+  .btn-start:active { transform: scale(0.96); }
+  .stats-box {
+    background: rgba(82, 50, 30, 0.85);
+    border: 1.5px solid #fbbf24;
+    border-radius: 14px;
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    width: 100%;
+    max-width: 300px;
+  }
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    margin: 4px 0;
+  }
+  .stats-row strong { color: #fde68a; }
+  .mute-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+    background: rgba(43, 24, 13, 0.78);
+    border: 1px solid #8c5a37;
+    color: #fef3c7;
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div style="width:100%">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="score-val" id="scoreVal">0</div>
+        <div class="best-val" id="bestVal">BEST 0</div>
+      </div>
+      <div class="hud-center">
+        <div class="timer-pill" id="timerVal">60.0s</div>
+      </div>
+      <div class="hud-right">
+        <div class="hearts" id="heartsVal">❤️❤️❤️</div>
+        <div class="combo-txt" id="comboVal">0 COMBO</div>
+      </div>
+    </div>
+    <div class="fever-wrap">
+      <div class="fever-bar" id="feverBar"></div>
+      <div class="fever-label" id="feverLabel">🔔 JINGLE FEVER 0%</div>
+    </div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <button class="mute-btn" id="muteBtn" aria-label="소리 켜고 끄기">🔊 소리</button>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="ov-badge">🎄 SANTA'S WORKSHOP · DAY 36</div>
+      <div class="ov-title">🎅 산타 공방: 선물 분류 대작전</div>
+      <div class="ov-desc">
+        크리스마스 이브 전날, 컨베이어 벨트 위 선물이 쏟아져요!<br>
+        맨 앞 선물을 알맞은 포장 슈트로 빠르게 분류하세요.
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item">🧸 <b>빨간 상자</b><br>← / A / 장난감</div>
+        <div class="guide-item">📚 <b>초록 상자</b><br>↓ / S / 동화책</div>
+        <div class="guide-item">🍪 <b>황금 상자</b><br>→ / D / 과자</div>
+        <div class="guide-item">💣 <b>석탄 꾸러미</b><br>↑ / Space / 버리기</div>
+        <div class="guide-item">❄️ <b>얼음 선물</b><br>아무 키 1번 해동 후 분류</div>
+        <div class="guide-item">🎁 <b>황금 산타 선물</b><br>아무 분류 키 (+3초!)</div>
+      </div>
+      <button class="btn-start" id="startBtn">공방 가동 ▶</button>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="ov-badge" id="endBadge">🎁 작업 완료!</div>
+      <div class="ov-title" id="endTitle">오늘의 포장 마감!</div>
+      <div class="stats-box">
+        <div class="stats-row"><span>최종 점수</span><strong id="finalScore">0</strong></div>
+        <div class="stats-row"><span>최고 기록</span><strong id="finalBest">0</strong></div>
+        <div class="stats-row"><span>포장한 선물</span><strong id="finalCount">0개</strong></div>
+        <div class="stats-row"><span>최대 콤보</span><strong id="finalMaxCombo">0</strong></div>
+      </div>
+      <button class="btn-start" id="retryBtn">다시 포장하기 ↻</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn-sort btn-red" id="btnRed" data-action="red">
+      <span class="btn-ico">🧸</span>
+      <span class="btn-name">장난감</span>
+      <span class="btn-key">← / A</span>
+    </button>
+    <button class="btn-sort btn-green" id="btnGreen" data-action="green">
+      <span class="btn-ico">📚</span>
+      <span class="btn-name">동화책</span>
+      <span class="btn-key">↓ / S</span>
+    </button>
+    <button class="btn-sort btn-gold" id="btnGold" data-action="gold">
+      <span class="btn-ico">🍪</span>
+      <span class="btn-name">과자</span>
+      <span class="btn-key">→ / D</span>
+    </button>
+    <button class="btn-sort btn-trash" id="btnTrash" data-action="trash">
+      <span class="btn-ico">🗑️</span>
+      <span class="btn-name">석탄버림</span>
+      <span class="btn-key">↑ / Space</span>
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'santas_gift_sorter_best_v1';
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const timerVal = document.getElementById('timerVal');
+  const heartsVal = document.getElementById('heartsVal');
+  const comboVal = document.getElementById('comboVal');
+  const feverBar = document.getElementById('feverBar');
+  const feverLabel = document.getElementById('feverLabel');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const finalScore = document.getElementById('finalScore');
+  const finalBest = document.getElementById('finalBest');
+  const finalCount = document.getElementById('finalCount');
+  const finalMaxCombo = document.getElementById('finalMaxCombo');
+  const endBadge = document.getElementById('endBadge');
+  const endTitle = document.getElementById('endTitle');
+
+  // Audio
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+  function playTone(freq, dur = 0.09, type = 'triangle', vol = 0.14, slideTo = null) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+  function playSortSfx(combo) {
+    const note = PENTA[Math.min(combo, PENTA.length - 1)];
+    playTone(note, 0.11, 'sine', 0.16);
+    playTone(note * 1.5, 0.08, 'triangle', 0.08);
+  }
+  function playTrashSfx() {
+    playTone(320, 0.12, 'sawtooth', 0.09, 140);
+  }
+  function playIceCrackSfx() {
+    playTone(1400, 0.07, 'square', 0.08, 700);
+  }
+  function playWrongSfx() {
+    playTone(180, 0.22, 'sawtooth', 0.14, 110);
+  }
+  function playFeverSfx() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.14, 'sine', 0.15), i * 65);
+    });
+  }
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇 음소거' : '🔊 소리';
+  });
+
+  // State
+  let W = 400, H = 420;
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+  bestVal.textContent = `BEST ${bestScore}`;
+
+  const ITEM_TYPES = [
+    { kind: 'red', emoji: '🧸', label: '장난감', color: '#dc2626', ribbon: '#fef08a' },
+    { kind: 'green', emoji: '📚', label: '동화책', color: '#16a34a', ribbon: '#fca5a5' },
+    { kind: 'gold', emoji: '🍪', label: '과자', color: '#d97706', ribbon: '#fef9c3' }
+  ];
+
+  let running = false;
+  let score = 0;
+  let timeLeft = 60.0;
+  let hearts = 3;
+  let combo = 0;
+  let maxCombo = 0;
+  let sortedCount = 0;
+  let feverGauge = 0;
+  let feverTimer = 0;
+  let beltOffset = 0;
+  let shakeTime = 0;
+  let shakeAmt = 0;
+
+  let queue = [];
+  let flying = [];
+  let particles = [];
+  let floats = [];
+  let snow = [];
+
+  function initSnow() {
+    snow = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1.2 + Math.random() * 2.2,
+      s: 15 + Math.random() * 22,
+      d: Math.random() * Math.PI * 2
+    }));
+  }
+
+  function resize() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (snow.length === 0) initSnow();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function makeGift(indexFromFront) {
+    const difficulty = Math.min(1, sortedCount / 75);
+    const r = Math.random();
+    let item;
+    // Coal bomb probability increases slightly with progress
+    const coalProb = feverTimer > 0 ? 0.08 : (0.12 + difficulty * 0.09);
+    const bonusProb = 0.07;
+    if (r < coalProb && indexFromFront > 0) {
+      item = { kind: 'trash', emoji: '💣', label: '석탄', color: '#334155', ribbon: '#ef4444', frozen: false };
+    } else if (r < coalProb + bonusProb) {
+      item = { kind: 'bonus', emoji: '🎁', label: '황금선물', color: '#eab308', ribbon: '#dc2626', frozen: false };
+    } else {
+      const base = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+      const frozen = feverTimer <= 0 && Math.random() < (0.08 + difficulty * 0.14) && indexFromFront > 0;
+      item = { ...base, frozen };
+    }
+    return {
+      ...item,
+      id: Math.random(),
+      yOffset: 0,
+      scale: 1,
+      wobble: Math.random() * Math.PI * 2
+    };
+  }
+
+  function refillQueue() {
+    while (queue.length < 7) {
+      queue.push(makeGift(queue.length));
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 60 + Math.random() * 170;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        size: 3 + Math.random() * 4,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7
+      });
+    }
+  }
+
+  function addFloat(x, y, text, color = '#fde68a') {
+    floats.push({ x, y, text, color, life: 0.75, maxLife: 0.75 });
+  }
+
+  function getChuteTarget(action) {
+    const cy = H - 62;
+    if (action === 'red') return { x: W * 0.16, y: cy };
+    if (action === 'green') return { x: W * 0.50, y: cy };
+    if (action === 'gold') return { x: W * 0.84, y: cy };
+    return { x: W * 0.86, y: 54 };
+  }
+
+  function updateHud() {
+    scoreVal.textContent = score.toLocaleString();
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    bestVal.textContent = `BEST ${bestScore.toLocaleString()}`;
+    timerVal.textContent = `${Math.max(0, timeLeft).toFixed(1)}s`;
+    timerVal.classList.toggle('urgent', timeLeft <= 10 && running);
+    heartsVal.textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
+    comboVal.textContent = feverTimer > 0 ? `🔥 FEVER x2 (${combo})` : `${combo} COMBO`;
+    const pct = feverTimer > 0 ? (feverTimer / 7.0) * 100 : feverGauge;
+    feverBar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    feverLabel.textContent = feverTimer > 0
+      ? `🔔 JINGLE FEVER! ${feverTimer.toFixed(1)}s`
+      : `🔔 JINGLE FEVER ${Math.round(feverGauge)}%`;
+  }
+
+  function startGame() {
+    ensureAudio();
+    running = true;
+    score = 0;
+    timeLeft = 60.0;
+    hearts = 3;
+    combo = 0;
+    maxCombo = 0;
+    sortedCount = 0;
+    feverGauge = 0;
+    feverTimer = 0;
+    queue = [];
+    flying = [];
+    particles = [];
+    floats = [];
+    refillQueue();
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    updateHud();
+    playFeverSfx();
+  }
+
+  function endGame(reason) {
+    running = false;
+    updateHud();
+    finalScore.textContent = score.toLocaleString();
+    finalBest.textContent = bestScore.toLocaleString();
+    finalCount.textContent = `${sortedCount}개`;
+    finalMaxCombo.textContent = `${maxCombo} COMBO`;
+    if (reason === 'hearts') {
+      endBadge.textContent = '💥 실수 3회!';
+      endTitle.textContent = '공방이 잠깐 멈췄어요!';
+    } else {
+      endBadge.textContent = '⏰ 시간 종료!';
+      endTitle.textContent = '오늘의 포장 마감!';
+    }
+    endOverlay.classList.remove('hidden');
+  }
+
+  function handleAction(action) {
+    if (!running || queue.length === 0) return;
+    ensureAudio();
+    const front = queue[0];
+    const frontX = W * 0.5;
+    const frontY = H - 148;
+
+    // If frozen, any action cracks the ice first!
+    if (front.frozen) {
+      front.frozen = false;
+      front.scale = 1.18;
+      playIceCrackSfx();
+      spawnParticles(frontX, frontY, '#bae6fd', 12);
+      addFloat(frontX, frontY - 36, '❄️ 해동!', '#bae6fd');
+      return;
+    }
+
+    const inFever = feverTimer > 0;
+    let correct = false;
+
+    if (front.kind === 'trash') {
+      correct = (action === 'trash');
+    } else if (front.kind === 'bonus') {
+      correct = (action !== 'trash');
+    } else if (inFever && action !== 'trash') {
+      // During Jingle Fever, any gift chute accepts normal gifts!
+      correct = true;
+    } else {
+      correct = (front.kind === action);
+    }
+
+    if (correct) {
+      queue.shift();
+      refillQueue();
+      // Shift animation for remaining queue
+      beltOffset += 54;
+      combo += 1;
+      maxCombo = Math.max(maxCombo, combo);
+      sortedCount += 1;
+
+      const mult = (inFever ? 2 : 1) * (1 + Math.min(2.0, Math.floor(combo / 5) * 0.25));
+      let pts = Math.round((front.kind === 'bonus' ? 250 : 100) * mult);
+      score += pts;
+
+      if (front.kind === 'bonus') {
+        timeLeft = Math.min(99, timeLeft + 3.0);
+        addFloat(frontX, frontY - 40, `+${pts} · ⏰ +3s!`, '#fde047');
+        playFeverSfx();
+      } else if (front.kind === 'trash') {
+        addFloat(frontX, frontY - 36, `💣 처리! +${pts}`, '#cbd5e1');
+        playTrashSfx();
+      } else {
+        addFloat(frontX, frontY - 36, `+${pts}`, inFever ? '#fde047' : '#ffffff');
+        playSortSfx(combo);
+      }
+
+      if (!inFever) {
+        feverGauge = Math.min(100, feverGauge + (front.kind === 'bonus' ? 22 : 10));
+        if (feverGauge >= 100) {
+          feverGauge = 0;
+          feverTimer = 7.0;
+          playFeverSfx();
+          addFloat(W * 0.5, H * 0.32, '🔔 JINGLE FEVER x2!', '#fde047');
+        }
+      }
+
+      if (combo > 0 && combo % 15 === 0) {
+        timeLeft = Math.min(99, timeLeft + 2.0);
+        addFloat(W * 0.5, H * 0.24, `🔥 ${combo} COMBO! +2s`, '#86efac');
+      }
+
+      const target = getChuteTarget(action);
+      flying.push({
+        ...front,
+        x: frontX,
+        y: frontY,
+        tx: target.x,
+        ty: target.y,
+        t: 0
+      });
+      spawnParticles(target.x, target.y, front.color, 12);
+    } else {
+      // Wrong chute
+      combo = 0;
+      hearts -= 1;
+      timeLeft = Math.max(0, timeLeft - 2.0);
+      shakeTime = 0.24;
+      shakeAmt = 8;
+      playWrongSfx();
+      addFloat(frontX, frontY - 40, '❌ 오분류! -1❤️', '#fca5a5');
+      spawnParticles(frontX, frontY, '#ef4444', 14);
+      queue.shift();
+      refillQueue();
+      beltOffset += 54;
+      if (hearts <= 0) {
+        endGame('hearts');
+        return;
+      }
+    }
+    updateHud();
+  }
+
+  // Controls
+  document.querySelectorAll('.btn-sort').forEach(btn => {
+    const act = btn.dataset.action;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      handleAction(act);
+    });
+    const release = () => btn.classList.remove('pressed');
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (!running) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        startGame();
+      }
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (e.key === 'ArrowLeft' || k === 'a') { e.preventDefault(); handleAction('red'); }
+    else if (e.key === 'ArrowDown' || k === 's') { e.preventDefault(); handleAction('green'); }
+    else if (e.key === 'ArrowRight' || k === 'd') { e.preventDefault(); handleAction('gold'); }
+    else if (e.key === 'ArrowUp' || k === 'w' || e.key === ' ') { e.preventDefault(); handleAction('trash'); }
+  });
+
+  // Swipe on canvas
+  let touchStart = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    touchStart = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!touchStart || !running) return;
+    const dx = e.clientX - touchStart.x;
+    const dy = e.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.hypot(dx, dy) < 22) return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      handleAction(dx < 0 ? 'red' : 'gold');
+    } else {
+      handleAction(dy < 0 ? 'trash' : 'green');
+    }
+  });
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  // Drawing helpers
+  function drawGiftBox(x, y, size, item, isFront, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    const sc = item.scale || 1;
+    ctx.scale(sc, sc);
+
+    if (isFront) {
+      ctx.shadowColor = item.kind === 'bonus' || feverTimer > 0 ? '#fde047' : 'rgba(255,255,255,0.45)';
+      ctx.shadowBlur = 16;
+    }
+
+    const half = size / 2;
+    // Box body
+    ctx.fillStyle = item.color;
+    ctx.strokeStyle = isFront ? '#fef3c7' : 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = isFront ? 3 : 1.5;
+    roundRect(ctx, -half, -half, size, size, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Ribbon
+    ctx.fillStyle = item.ribbon;
+    ctx.fillRect(-half, -4, size, 8);
+    ctx.fillRect(-4, -half, 8, size);
+
+    // Frozen overlay
+    if (item.frozen) {
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      roundRect(ctx, -half - 2, -half - 2, size + 4, size + 4, 13);
+      ctx.fill();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Emoji
+    ctx.font = `${Math.round(size * 0.52)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.frozen ? '❄️' : item.emoji, 0, 2);
+
+    if (isFront) {
+      const bob = Math.sin(t * 7) * 3;
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('▼ 지금 분류!', 0, -half - 10 + bob);
+    }
+    ctx.restore();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const t = ts / 1000;
+
+    if (running) {
+      timeLeft -= dt;
+      if (feverTimer > 0) {
+        feverTimer = Math.max(0, feverTimer - dt);
+      }
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        endGame('time');
+      }
+      updateHud();
+    }
+
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    beltOffset *= Math.pow(0.001, dt);
+
+    queue.forEach(item => {
+      item.scale += (1 - item.scale) * Math.min(1, dt * 14);
+    });
+
+    // Update snow
+    snow.forEach(s => {
+      s.y += s.s * dt;
+      s.x += Math.sin(t + s.d) * 10 * dt;
+      if (s.y > H) { s.y = -5; s.x = Math.random() * W; }
+    });
+
+    // Update flying
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const f = flying[i];
+      f.t += dt * 5.2;
+      if (f.t >= 1) flying.splice(i, 1);
+    }
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 320 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Update floats
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const fl = floats[i];
+      fl.life -= dt;
+      fl.y -= 38 * dt;
+      if (fl.life <= 0) floats.splice(i, 1);
+    }
+
+    // Render
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt);
+    }
+
+    // Cozy workshop background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    if (feverTimer > 0) {
+      bgGrad.addColorStop(0, '#581c87');
+      bgGrad.addColorStop(1, '#7c2d12');
+    } else {
+      bgGrad.addColorStop(0, '#3e2415');
+      bgGrad.addColorStop(1, '#24130a');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Night window with snow at top-left
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.strokeStyle = '#9a653e';
+    ctx.lineWidth = 4;
+    roundRect(ctx, 16, 14, 78, 62, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = '#e2e8f0';
+    snow.forEach(s => {
+      ctx.beginPath();
+      ctx.arc((s.x % 78) + 16, (s.y % 62) + 14, s.r * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Festive string lights at top
+    for (let x = 24; x < W - 20; x += 36) {
+      const idx = Math.floor(x / 36);
+      const glow = Math.sin(t * 4 + idx) > 0 ? 1 : 0.45;
+      ctx.fillStyle = ['#ef4444', '#22c55e', '#fbbf24'][idx % 3];
+      ctx.globalAlpha = glow;
+      ctx.beginPath();
+      ctx.arc(x, 10 + Math.sin(idx) * 3, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Trash chute indicator top-right
+    ctx.fillStyle = 'rgba(51, 65, 85, 0.75)';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    roundRect(ctx, W - 94, 14, 78, 42, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🗑️ 석탄 폐기', W - 55, 39);
+
+    // Conveyor belt
+    const beltW = 112;
+    const beltX = W * 0.5 - beltW * 0.5;
+    ctx.fillStyle = '#1e1b18';
+    ctx.strokeStyle = '#78716c';
+    ctx.lineWidth = 3;
+    roundRect(ctx, beltX, 18, beltW, H - 124, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Belt stripes
+    ctx.strokeStyle = '#44403c';
+    ctx.lineWidth = 2;
+    for (let y = 30 + (beltOffset % 28); y < H - 114; y += 28) {
+      ctx.beginPath();
+      ctx.moveTo(beltX + 8, y);
+      ctx.lineTo(beltX + beltW - 8, y);
+      ctx.stroke();
+    }
+
+    // Bottom 3 Chutes
+    const chutes = [
+      { x: W * 0.16, label: '🧸 장난감', color: '#991b1b', border: '#f87171' },
+      { x: W * 0.50, label: '📚 동화책', color: '#166534', border: '#4ade80' },
+      { x: W * 0.84, label: '🍪 과자', color: '#92400e', border: '#fbbf24' }
+    ];
+    chutes.forEach(c => {
+      ctx.fillStyle = c.color;
+      ctx.strokeStyle = c.border;
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, c.x - 46, H - 76, 92, 56, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.label, c.x, H - 43);
+    });
+
+    // Draw queue items (back to front)
+    const baseFrontY = H - 148;
+    for (let i = queue.length - 1; i >= 0; i--) {
+      const item = queue[i];
+      const y = baseFrontY - i * 62 - beltOffset;
+      if (y < -40) continue;
+      const size = i === 0 ? 64 : Math.max(42, 56 - i * 2);
+      drawGiftBox(W * 0.5, y, size, item, i === 0, t);
+    }
+
+    // Flying items
+    flying.forEach(f => {
+      const ease = 1 - Math.pow(1 - f.t, 2);
+      const x = f.x + (f.tx - f.x) * ease;
+      const y = f.y + (f.ty - f.y) * ease - Math.sin(ease * Math.PI) * 32;
+      drawGiftBox(x, y, 52 * (1 - ease * 0.35), f, false, t);
+    });
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    floats.forEach(fl => {
+      ctx.globalAlpha = Math.max(0, fl.life / fl.maxLife);
+      ctx.font = '900 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(fl.text, fl.x, fl.y);
+      ctx.fillStyle = fl.color;
+      ctx.fillText(fl.text, fl.x, fl.y);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
