@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>보석 광산 드릴 대모험 (Gem Mine Drill)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1c130d;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    color: #fef3c7;
+    touch-action: none;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    width: 100%; max-width: 520px; height: 100%;
+    margin: 0 auto; position: relative;
+    background: #231710;
+    box-shadow: 0 0 40px rgba(0,0,0,0.7);
+  }
+  .hud {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #3b2416 0%, #2a190f 100%);
+    border-bottom: 2px solid #784824;
+    padding: 8px 12px 7px;
+    display: flex; flex-direction: column; gap: 6px;
+    z-index: 10;
+  }
+  .hud-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .stat-pill {
+    background: rgba(18, 10, 6, 0.72);
+    border: 1px solid rgba(217, 119, 6, 0.45);
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; gap: 5px;
+    white-space: nowrap;
+  }
+  .stat-pill .val { color: #fbbf24; font-variant-numeric: tabular-nums; }
+  .mute-btn {
+    background: rgba(18, 10, 6, 0.75);
+    border: 1px solid rgba(217, 119, 6, 0.5);
+    color: #fef3c7; border-radius: 10px;
+    padding: 4px 10px; font-size: 13px; font-weight: 700;
+    cursor: pointer;
+  }
+  .bars {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .bar-wrap {
+    background: rgba(12, 7, 4, 0.8);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px; padding: 3px 6px;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .bar-head {
+    display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #fde68a;
+  }
+  .bar-track {
+    height: 7px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden;
+  }
+  .bar-fill { height: 100%; width: 100%; border-radius: 4px; transition: width 0.08s linear; }
+  .fuel-fill { background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); }
+  .fever-fill { background: linear-gradient(90deg, #f59e0b, #ec4899, #fde047); width: 0%; }
+
+  .stage {
+    flex: 1; position: relative; overflow: hidden;
+    background: #1a110b;
+  }
+  canvas {
+    width: 100%; height: 100%; display: block;
+  }
+
+  .controls {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #2a190f 0%, #1c1009 100%);
+    border-top: 2px solid #784824;
+    padding: 9px 12px 12px;
+    display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px;
+    z-index: 10;
+  }
+  .ctrl-btn {
+    border: 2px solid #92582c;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #57331b 0%, #3d2211 100%);
+    color: #fef3c7; font-size: 18px; font-weight: 900;
+    padding: 13px 6px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #1f1007;
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+  .ctrl-btn:active, .ctrl-btn.active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #1f1007;
+    background: linear-gradient(180deg, #784524 0%, #522d16 100%);
+  }
+  .boost-btn {
+    border-color: #f59e0b;
+    background: linear-gradient(180deg, #d97706 0%, #9a3412 100%);
+    color: #fffbeb; font-size: 16px;
+  }
+  .boost-btn:active, .boost-btn.active {
+    background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(20, 12, 7, 0.86);
+    backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+  .badge {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1c1108; font-size: 11px; font-weight: 900;
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+    letter-spacing: 0.5px;
+  }
+  .ov-title {
+    font-size: 27px; font-weight: 900; color: #fde68a;
+    margin-bottom: 8px; text-shadow: 0 3px 12px rgba(245, 158, 11, 0.35);
+  }
+  .ov-sub {
+    font-size: 13.5px; color: #e7d3b8; line-height: 1.55;
+    max-width: 340px; margin-bottom: 16px;
+  }
+  .guide-box {
+    background: rgba(45, 27, 15, 0.9);
+    border: 1px solid rgba(217, 119, 6, 0.45);
+    border-radius: 14px; padding: 12px 14px;
+    font-size: 12.5px; color: #fef3c7; line-height: 1.65;
+    text-align: left; width: 100%; max-width: 340px;
+    margin-bottom: 18px;
+  }
+  .start-btn {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #1c1108; border: none; border-radius: 14px;
+    padding: 14px 30px; font-size: 17px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
+  }
+  .best-line {
+    margin-top: 12px; font-size: 12.5px; color: #fbbf24; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-row">
+      <div class="stat-pill">⛏️ <span class="val" id="depthVal">0m</span></div>
+      <div class="stat-pill">💎 <span class="val" id="scoreVal">0</span></div>
+      <div class="stat-pill">🔥 <span class="val" id="comboVal">x1</span></div>
+      <div class="stat-pill" id="heartsVal">❤️❤️❤️</div>
+      <button class="mute-btn" id="muteBtn">🔊</button>
+    </div>
+    <div class="bars">
+      <div class="bar-wrap">
+        <div class="bar-head"><span>🔋 드릴 연료</span><span id="fuelPct">100%</span></div>
+        <div class="bar-track"><div class="bar-fill fuel-fill" id="fuelFill"></div></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-head"><span id="feverLabel">⚡ 피버 게이지</span><span id="feverPct">0%</span></div>
+        <div class="bar-track"><div class="bar-fill fever-fill" id="feverFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="badge">DAY 41 · GEM MINE DRILL</div>
+      <div class="ov-title">⛏️ 보석 광산 드릴 대모험</div>
+      <div class="ov-sub">황금 드릴 카트를 몰고 지하 수정 동굴까지!<br>보석과 연료를 캐며 끝없이 깊은 광산을 탐험하세요.</div>
+      <div class="guide-box">
+        • <b>좌우 이동</b>: 하단 ◀ ▶ 버튼 / 화면 드래그 / ← →·A D<br>
+        • <b>⚡ 드릴 부스트</b>: 꾹 누르면 초고속 굴착 + <b>💣 폭탄·박쥐 격파!</b><br>
+        • <b>🔋 연료 셀</b>을 먹어야 드릴이 멈추지 않아요.<br>
+        • <b>🔥 SUPER DRILL FEVER</b>: 6초간 무적·초고속 관통·2배 점수!
+      </div>
+      <button class="start-btn" id="startBtn">굴착 시작 ▶</button>
+      <div class="best-line" id="startBest">최고 기록: 0점 · 0m</div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="badge" id="overReason">탐험 종료</div>
+      <div class="ov-title">⛏️ 탐험 결과</div>
+      <div class="ov-sub" id="overStats">깊이 0m · 점수 0점</div>
+      <div class="best-line" id="overBest">최고 기록: 0점 · 0m</div>
+      <div style="height: 16px;"></div>
+      <button class="start-btn" id="retryBtn">다시 굴착하기 ▶</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="leftBtn">◀ 왼쪽</button>
+    <button class="ctrl-btn boost-btn" id="boostBtn">⚡ 부스트</button>
+    <button class="ctrl-btn" id="rightBtn">오른쪽 ▶</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  const depthVal = document.getElementById('depthVal');
+  const scoreVal = document.getElementById('scoreVal');
+  const comboVal = document.getElementById('comboVal');
+  const heartsVal = document.getElementById('heartsVal');
+  const fuelPct = document.getElementById('fuelPct');
+  const fuelFill = document.getElementById('fuelFill');
+  const feverPct = document.getElementById('feverPct');
+  const feverFill = document.getElementById('feverFill');
+  const feverLabel = document.getElementById('feverLabel');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const startBest = document.getElementById('startBest');
+  const overBest = document.getElementById('overBest');
+  const overStats = document.getElementById('overStats');
+  const overReason = document.getElementById('overReason');
+
+  const leftBtn = document.getElementById('leftBtn');
+  const rightBtn = document.getElementById('rightBtn');
+  const boostBtn = document.getElementById('boostBtn');
+
+  const BEST_KEY = 'gem_mine_drill_best_v1';
+  let bestData = { score: 0, depth: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(BEST_KEY));
+    if (saved && typeof saved.score === 'number') bestData = saved;
+  } catch {}
+  const updateBestText = () => {
+    const txt = `최고 기록: ${bestData.score.toLocaleString()}점 · ${bestData.depth}m`;
+    startBest.textContent = txt;
+    overBest.textContent = txt;
+  };
+  updateBestText();
+
+  // Audio
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur, type = 'triangle', vol = 0.12, slide = 1) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slide !== 1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur);
+  }
+  function playGemSound(combo) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const f = scale[Math.min(combo, scale.length - 1)];
+    playTone(f, 0.14, 'sine', 0.15, 1.15);
+  }
+  function playDigSound() {
+    playTone(130 + Math.random() * 40, 0.055, 'sawtooth', 0.06, 0.7);
+  }
+  function playBoomSound() {
+    playTone(140, 0.28, 'sawtooth', 0.18, 0.25);
+  }
+  function playFeverSound() {
+    [523, 659, 784, 1046].forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.16, 'triangle', 0.15, 1.05), i * 65);
+    });
+  }
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Sizing
+  let W = 400, H = 600, DPR = 1;
+  const COLS = 8;
+  let CELL = 50;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = stage.clientWidth;
+    H = stage.clientHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    CELL = W / COLS;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Game State
+  let running = false;
+  let rafId = null;
+  let lastTime = 0;
+
+  const input = { left: false, right: false, boost: false, pointerX: null };
+
+  const player = {
+    x: 200, y: 120, vx: 0,
+    radius: 18,
+    hearts: 3, maxHearts: 3,
+    fuel: 100,
+    score: 0,
+    depthPx: 0,
+    combo: 0,
+    comboTimer: 0,
+    fever: 0,
+    feverTimer: 0,
+    shield: false,
+    magnetTimer: 0,
+    invulnTimer: 0,
+    drillSpin: 0,
+    hitFlash: 0
+  };
+
+  let gridRows = new Map(); // rowIdx -> array of COLS cells
+  let generatedToRow = -1;
+  let bats = [];
+  let particles = [];
+  let floats = [];
+  let shake = 0;
+  let cameraY = 0;
+
+  // Cell types:
+  // 'empty', 'dirt', 'rock', 'sapphire', 'amethyst', 'gold', 'fuel', 'bomb', 'magnet', 'shield'
+  function getLayerTheme(depthM) {
+    if (depthM < 150) return { name: '황토 갱도', bg: '#2a1a10', dirt: '#6b4226', dirt2: '#56331b', rock: '#64748b' };
+    if (depthM < 320) return { name: '에메랄드 지층', bg: '#10261e', dirt: '#1e4d3b', dirt2: '#163b2d', rock: '#475569' };
+    if (depthM < 520) return { name: '자수정 동굴', bg: '#21122e', dirt: '#4a256b', dirt2: '#391b54', rock: '#5b4b7a' };
+    return { name: '황금 마그마 코어', bg: '#2b100d', dirt: '#6e2318', dirt2: '#521810', rock: '#78350f' };
+  }
+
+  function generateRow(r) {
+    const depthM = Math.floor((r * CELL) / 14);
+    const arr = [];
+    for (let c = 0; c < COLS; c++) {
+      if (r < 4) {
+        arr.push({ type: 'empty', hp: 0, maxHp: 0 });
+        continue;
+      }
+      const rand = Math.random();
+      let type = 'dirt';
+      let hp = 1;
+      const rockChance = Math.min(0.24, 0.08 + depthM * 0.0003);
+      const bombChance = Math.min(0.11, 0.04 + depthM * 0.00012);
+
+      if (rand < 0.035) { type = 'empty'; hp = 0; }
+      else if (rand < 0.035 + 0.042) { type = 'fuel'; hp = 1; }
+      else if (rand < 0.077 + 0.055) { type = 'sapphire'; hp = 1; }
+      else if (rand < 0.132 + 0.032) { type = 'amethyst'; hp = 1; }
+      else if (rand < 0.164 + 0.02) { type = 'gold'; hp = 1; }
+      else if (rand < 0.184 + 0.009) { type = 'magnet'; hp = 1; }
+      else if (rand < 0.193 + 0.008) { type = 'shield'; hp = 1; }
+      else if (rand < 0.201 + bombChance) { type = 'bomb'; hp = 1; }
+      else if (rand < 0.201 + bombChance + rockChance) { type = 'rock'; hp = 3; }
+
+      arr.push({ type, hp, maxHp: hp });
+    }
+    // Guarantee at least one fuel every 9 rows
+    if (r >= 6 && r % 9 === 0 && !arr.some(cell => cell.type === 'fuel')) {
+      const idx = Math.floor(Math.random() * COLS);
+      arr[idx] = { type: 'fuel', hp: 1, maxHp: 1 };
+    }
+    gridRows.set(r, arr);
+
+    // Spawn bat occasionally
+    if (r >= 8 && r % 7 === 0 && Math.random() < 0.72) {
+      bats.push({
+        x: Math.random() * (W - 40) + 20,
+        y: r * CELL + CELL * 0.5,
+        vx: (Math.random() < 0.5 ? -1 : 1) * (55 + Math.min(70, depthM * 0.12)),
+        wing: Math.random() * Math.PI * 2,
+        alive: true
+      });
+    }
+  }
+
+  function ensureRows() {
+    const topRow = Math.floor(cameraY / CELL) - 2;
+    const bottomRow = Math.floor((cameraY + H) / CELL) + 4;
+    while (generatedToRow < bottomRow) {
+      generatedToRow++;
+      generateRow(generatedToRow);
+    }
+    for (const key of gridRows.keys()) {
+      if (key < topRow - 4) gridRows.delete(key);
+    }
+    bats = bats.filter(b => b.alive && b.y > cameraY - 120);
+  }
+
+  function addParticles(x, y, color, count = 10, speed = 130) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
+        size: 2.5 + Math.random() * 3.5,
+        color
+      });
+    }
+  }
+
+  function addFloat(x, y, text, color = '#fde047') {
+    floats.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  function resetGame() {
+    gridRows.clear();
+    generatedToRow = -1;
+    bats = [];
+    particles = [];
+    floats = [];
+    shake = 0;
+
+    player.x = W * 0.5;
+    player.y = CELL * 2;
+    player.vx = 0;
+    player.hearts = 3;
+    player.fuel = 100;
+    player.score = 0;
+    player.depthPx = 0;
+    player.combo = 0;
+    player.comboTimer = 0;
+    player.fever = 0;
+    player.feverTimer = 0;
+    player.shield = false;
+    player.magnetTimer = 0;
+    player.invulnTimer = 0;
+    player.hitFlash = 0;
+
+    cameraY = 0;
+    ensureRows();
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const depthM = Math.max(0, Math.floor((player.y - CELL * 2) / 14));
+    depthVal.textContent = `${depthM}m`;
+    scoreVal.textContent = player.score.toLocaleString();
+    comboVal.textContent = `x${Math.min(5, 1 + Math.floor(player.combo / 3))}`;
+    heartsVal.textContent = '❤️'.repeat(Math.max(0, player.hearts)) + '🖤'.repeat(Math.max(0, player.maxHearts - player.hearts));
+
+    const fPct = Math.max(0, Math.min(100, Math.round(player.fuel)));
+    fuelPct.textContent = `${fPct}%`;
+    fuelFill.style.width = `${fPct}%`;
+
+    if (player.feverTimer > 0) {
+      feverLabel.textContent = '🔥 SUPER FEVER!';
+      const p = Math.round((player.feverTimer / 6) * 100);
+      feverPct.textContent = `${player.feverTimer.toFixed(1)}s`;
+      feverFill.style.width = `${p}%`;
+    } else {
+      feverLabel.textContent = '⚡ 피버 게이지';
+      const p = Math.min(100, Math.round(player.fever));
+      feverPct.textContent = `${p}%`;
+      feverFill.style.width = `${p}%`;
+    }
+  }
+
+  function endGame(reason) {
+    running = false;
+    const depthM = Math.max(0, Math.floor((player.y - CELL * 2) / 14));
+    if (player.score > bestData.score) bestData.score = player.score;
+    if (depthM > bestData.depth) bestData.depth = depthM;
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(bestData)); } catch {}
+    updateBestText();
+    overReason.textContent = reason;
+    overStats.innerHTML = `최종 깊이 <b>${depthM}m</b> · 점수 <b>${player.score.toLocaleString()}점</b>`;
+    overOverlay.classList.remove('hidden');
+  }
+
+  function explodeArea(centerRow, centerCol) {
+    shake = 10;
+    playBoomSound();
+    for (let dr = -1; dr <= 1; dr++) {
+      const row = gridRows.get(centerRow + dr);
+      if (!row) continue;
+      for (let dc = -1; dc <= 1; dc++) {
+        const c = centerCol + dc;
+        if (c < 0 || c >= COLS) continue;
+        const cell = row[c];
+        if (cell.type !== 'empty') {
+          const cx = c * CELL + CELL * 0.5;
+          const cy = (centerRow + dr) * CELL + CELL * 0.5;
+          addParticles(cx, cy, '#fb923c', 7, 160);
+          if (cell.type === 'sapphire' || cell.type === 'amethyst' || cell.type === 'gold') {
+            collectGem(cell.type, cx, cy);
+          } else if (cell.type === 'rock') {
+            player.score += 40;
+          }
+          cell.type = 'empty';
+          cell.hp = 0;
+        }
+      }
+    }
+  }
+
+  function collectGem(type, cx, cy) {
+    player.combo++;
+    player.comboTimer = 2.6;
+    const mult = (1 + Math.min(4, Math.floor(player.combo / 3))) * (player.feverTimer > 0 ? 2 : 1);
+    let base = 100, color = '#38bdf8';
+    if (type === 'amethyst') { base = 180; color = '#c084fc'; }
+    if (type === 'gold') { base = 300; color = '#fbbf24'; }
+    const pts = base * mult;
+    player.score += pts;
+    addParticles(cx, cy, color, 12, 140);
+    addFloat(cx, cy - 8, `+${pts}`, color);
+    playGemSound(player.combo);
+
+    if (player.feverTimer <= 0) {
+      player.fever += 14;
+      if (player.fever >= 100) {
+        player.fever = 0;
+        player.feverTimer = 6.0;
+        playFeverSound();
+        addFloat(player.x, player.y - 26, '🔥 SUPER DRILL FEVER!', '#fde047');
+        shake = 8;
+      }
+    }
+  }
+
+  function damagePlayer(reasonMsg) {
+    if (player.invulnTimer > 0 || player.feverTimer > 0) return;
+    if (player.shield) {
+      player.shield = false;
+      player.invulnTimer = 1.1;
+      addParticles(player.x, player.y, '#60a5fa', 16, 170);
+      addFloat(player.x, player.y - 20, '🛡️ 방패 방어!', '#60a5fa');
+      playTone(320, 0.18, 'sine', 0.16, 0.7);
+      return;
+    }
+    player.hearts--;
+    player.combo = 0;
+    player.invulnTimer = 1.25;
+    player.hitFlash = 0.35;
+    shake = 12;
+    playBoomSound();
+    addParticles(player.x, player.y, '#ef4444', 18, 190);
+    if (player.hearts <= 0) {
+      endGame(reasonMsg);
+    }
+  }
+
+  function step(dt) {
+    const isFever = player.feverTimer > 0;
+    const isBoost = input.boost || isFever;
+    const depthM = Math.max(0, Math.floor((player.y - CELL * 2) / 14));
+
+    // Timers
+    if (player.comboTimer > 0) {
+      player.comboTimer -= dt;
+      if (player.comboTimer <= 0) player.combo = 0;
+    }
+    if (player.feverTimer > 0) {
+      player.feverTimer = Math.max(0, player.feverTimer - dt);
+    }
+    if (player.magnetTimer > 0) player.magnetTimer = Math.max(0, player.magnetTimer - dt);
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (player.hitFlash > 0) player.hitFlash = Math.max(0, player.hitFlash - dt);
+    if (shake > 0) shake = Math.max(0, shake - dt * 28);
+
+    // Fuel drain
+    const drainRate = isFever ? 0 : (isBoost ? 6.4 : 3.6);
+    player.fuel -= drainRate * dt;
+    if (player.fuel <= 0) {
+      player.fuel = 0;
+      updateHUD();
+      endGame('🔋 연료가 모두 소진되었습니다!');
+      return;
+    }
+
+    // Horizontal movement
+    let targetVx = 0;
+    const moveSpd = isBoost ? 290 : 240;
+    if (input.left) targetVx -= moveSpd;
+    if (input.right) targetVx += moveSpd;
+    if (input.pointerX !== null) {
+      const diff = input.pointerX - player.x;
+      if (Math.abs(diff) > 6) targetVx = Math.max(-moveSpd, Math.min(moveSpd, diff * 7));
+    }
+    player.vx += (targetVx - player.vx) * Math.min(1, dt * 14);
+    player.x += player.vx * dt;
+    player.x = Math.max(player.radius + 4, Math.min(W - player.radius - 4, player.x));
+
+    // Downward movement
+    const baseFall = 115 + Math.min(95, depthM * 0.16);
+    let fallSpeed = isFever ? 330 : (isBoost ? 255 : baseFall);
+
+    // Check cell below / overlapping
+    const nextY = player.y + fallSpeed * dt;
+    const col = Math.max(0, Math.min(COLS - 1, Math.floor(player.x / CELL)));
+    const rowIdx = Math.floor((nextY + player.radius * 0.6) / CELL);
+    const row = gridRows.get(rowIdx);
+
+    if (row && row[col] && row[col].type !== 'empty') {
+      const cell = row[col];
+      const cx = col * CELL + CELL * 0.5;
+      const cy = rowIdx * CELL + CELL * 0.5;
+
+      if (cell.type === 'dirt') {
+        cell.type = 'empty';
+        player.score += isFever ? 20 : 10;
+        addParticles(cx, cy, '#92400e', 6, 95);
+        playDigSound();
+        player.y = nextY;
+      } else if (cell.type === 'rock') {
+        if (isBoost) {
+          cell.type = 'empty';
+          player.score += isFever ? 80 : 40;
+          addParticles(cx, cy, '#94a3b8', 12, 150);
+          addFloat(cx, cy, '+40', '#cbd5e1');
+          playDigSound();
+          player.y = nextY;
+        } else {
+          cell.hp -= dt * 7.5;
+          fallSpeed *= 0.25;
+          player.y += fallSpeed * dt;
+          if (Math.random() < 0.35) {
+            addParticles(cx, cy - 6, '#94a3b8', 2, 70);
+            playDigSound();
+          }
+          if (cell.hp <= 0) {
+            cell.type = 'empty';
+            player.score += 30;
+            addParticles(cx, cy, '#cbd5e1', 10, 140);
+            addFloat(cx, cy, '+30', '#cbd5e1');
+          }
+        }
+      } else if (cell.type === 'sapphire' || cell.type === 'amethyst' || cell.type === 'gold') {
+        collectGem(cell.type, cx, cy);
+        cell.type = 'empty';
+        player.y = nextY;
+      } else if (cell.type === 'fuel') {
+        cell.type = 'empty';
+        player.fuel = Math.min(100, player.fuel + 24);
+        addParticles(cx, cy, '#4ade80', 12, 130);
+        addFloat(cx, cy, '🔋 +24%', '#4ade80');
+        playTone(660, 0.14, 'sine', 0.15, 1.3);
+        player.y = nextY;
+      } else if (cell.type === 'magnet') {
+        cell.type = 'empty';
+        player.magnetTimer = 6.5;
+        addParticles(cx, cy, '#f472b6', 12, 130);
+        addFloat(cx, cy, '🧲 보석 자석!', '#f472b6');
+        playTone(720, 0.16, 'triangle', 0.15, 1.2);
+        player.y = nextY;
+      } else if (cell.type === 'shield') {
+        cell.type = 'empty';
+        player.shield = true;
+        addParticles(cx, cy, '#60a5fa', 12, 130);
+        addFloat(cx, cy, '🛡️ 강화 드릴!', '#60a5fa');
+        playTone(580, 0.16, 'triangle', 0.15, 1.25);
+        player.y = nextY;
+      } else if (cell.type === 'bomb') {
+        cell.type = 'empty';
+        if (isBoost) {
+          explodeArea(rowIdx, col);
+          addFloat(cx, cy, '💥 부스트 폭파!', '#fbbf24');
+        } else {
+          explodeArea(rowIdx, col);
+          damagePlayer('💣 지하 다이너마이트 폭발!');
+        }
+        player.y = nextY;
+      }
+    } else {
+      player.y = nextY;
+    }
+
+    // Magnet pull nearby gems
+    if (player.magnetTimer > 0) {
+      const pr = Math.floor(player.y / CELL);
+      const pc = Math.floor(player.x / CELL);
+      for (let dr = -2; dr <= 2; dr++) {
+        const r = gridRows.get(pr + dr);
+        if (!r) continue;
+        for (let dc = -2; dc <= 2; dc++) {
+          const c = pc + dc;
+          if (c < 0 || c >= COLS) continue;
+          const cell = r[c];
+          if (cell.type === 'sapphire' || cell.type === 'amethyst' || cell.type === 'gold') {
+            collectGem(cell.type, c * CELL + CELL * 0.5, (pr + dr) * CELL + CELL * 0.5);
+            cell.type = 'empty';
+          }
+        }
+      }
+    }
+
+    // Bats update & collision
+    for (const b of bats) {
+      if (!b.alive) continue;
+      b.x += b.vx * dt;
+      b.wing += dt * 12;
+      if (b.x < 18 || b.x > W - 18) b.vx *= -1;
+      const dx = b.x - player.x;
+      const dy = b.y - player.y;
+      if (dx * dx + dy * dy < (player.radius + 14) * (player.radius + 14)) {
+        b.alive = false;
+        if (isBoost) {
+          const pts = isFever ? 240 : 120;
+          player.score += pts;
+          addParticles(b.x, b.y, '#a855f7', 12, 150);
+          addFloat(b.x, b.y, `🦇 격파 +${pts}`, '#e9d5ff');
+          playTone(440, 0.12, 'square', 0.1, 1.4);
+        } else {
+          damagePlayer('🦇 동굴 박쥐와 충돌했습니다!');
+        }
+      }
+    }
+
+    player.drillSpin += dt * (isBoost ? 30 : 16);
+    cameraY = player.y - H * 0.28;
+    ensureRows();
+
+    // Particles & floats
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += 260 * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i];
+      f.y -= 38 * dt;
+      f.life -= dt;
+      if (f.life <= 0) floats.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function draw() {
+    const depthM = Math.max(0, Math.floor((player.y - CELL * 2) / 14));
+    const theme = getLayerTheme(depthM);
+
+    ctx.save();
+    if (shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+
+    // Background
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle cavern stripes
+    ctx.fillStyle = 'rgba(255,255,255,0.025)';
+    const offsetBg = -(cameraY * 0.4) % 80;
+    for (let y = offsetBg - 80; y < H + 80; y += 80) {
+      ctx.fillRect(0, y, W, 32);
+    }
+
+    ctx.save();
+    ctx.translate(0, -cameraY);
+
+    // Draw grid
+    const topRow = Math.floor(cameraY / CELL) - 1;
+    const bottomRow = Math.floor((cameraY + H) / CELL) + 1;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let r = topRow; r <= bottomRow; r++) {
+      const row = gridRows.get(r);
+      if (!row) continue;
+      for (let c = 0; c < COLS; c++) {
+        const cell = row[c];
+        if (cell.type === 'empty') continue;
+        const x = c * CELL;
+        const y = r * CELL;
+
+        // Base tile
+        if (cell.type === 'rock') {
+          ctx.fillStyle = theme.rock;
+          ctx.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 3, y + 3, CELL - 6, CELL - 6);
+        } else {
+          ctx.fillStyle = (r + c) % 2 === 0 ? theme.dirt : theme.dirt2;
+          ctx.fillRect(x, y, CELL + 0.5, CELL + 0.5);
+        }
+
+        const cx = x + CELL * 0.5;
+        const cy = y + CELL * 0.5;
+        ctx.font = `${Math.floor(CELL * 0.52)}px sans-serif`;
+
+        if (cell.type === 'sapphire') ctx.fillText('💎', cx, cy);
+        else if (cell.type === 'amethyst') ctx.fillText('🔮', cx, cy);
+        else if (cell.type === 'gold') ctx.fillText('👑', cx, cy);
+        else if (cell.type === 'fuel') {
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.22)';
+          ctx.beginPath(); ctx.arc(cx, cy, CELL * 0.38, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText('🔋', cx, cy);
+        } else if (cell.type === 'bomb') {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+          ctx.beginPath(); ctx.arc(cx, cy, CELL * 0.38, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText('💣', cx, cy);
+        } else if (cell.type === 'magnet') ctx.fillText('🧲', cx, cy);
+        else if (cell.type === 'shield') ctx.fillText('🛡️', cx, cy);
+      }
+    }
+
+    // Bats
+    for (const b of bats) {
+      if (!b.alive) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y + Math.sin(b.wing) * 4);
+      ctx.font = '24px sans-serif';
+      ctx.fillText('🦇', 0, 0);
+      ctx.restore();
+    }
+
+    // Player Drill Cart
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 12) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    // Fever aura
+    if (player.feverTimer > 0 || input.boost) {
+      ctx.fillStyle = player.feverTimer > 0 ? 'rgba(250, 204, 21, 0.35)' : 'rgba(245, 158, 11, 0.28)';
+      ctx.beginPath();
+      ctx.arc(0, 0, player.radius + 11 + Math.sin(player.drillSpin) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (player.shield) {
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, player.radius + 6, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Cart body
+    ctx.fillStyle = player.hitFlash > 0 ? '#ef4444' : '#d97706';
+    ctx.beginPath();
+    ctx.roundRect(-16, -18, 32, 22, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Miner goggles
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-10, -13, 8, 6);
+    ctx.fillRect(2, -13, 8, 6);
+
+    // Spinning drill tip pointing down
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(-13, 4);
+    ctx.lineTo(13, 4);
+    ctx.lineTo(0, 25);
+    ctx.closePath();
+    ctx.fill();
+
+    // Drill spiral stripes
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2;
+    const sp = (player.drillSpin % 6);
+    ctx.beginPath();
+    ctx.moveTo(-8, 8 + sp * 0.6); ctx.lineTo(7, 11 + sp * 0.6);
+    ctx.moveTo(-5, 14 + sp * 0.5); ctx.lineTo(4, 17 + sp * 0.5);
+    ctx.stroke();
+    ctx.restore();
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    for (const f of floats) {
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = '900 15px sans-serif';
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Layer badge at top-left inside canvas
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.roundRect(10, 10, 130, 24, 12); ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '800 11px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`📍 ${theme.name}`, 20, 22);
+
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!running) return;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    step(dt);
+    draw();
+    if (running) rafId = requestAnimationFrame(loop);
+  }
+
+  function startGame() {
+    ensureAudio();
+    resize();
+    resetGame();
+    startOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    running = true;
+    lastTime = performance.now();
+    draw();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  // Keyboard controls
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = true;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === ' ') {
+      input.boost = true;
+      boostBtn.classList.add('active');
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') input.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') input.right = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S' || e.key === ' ') {
+      input.boost = false;
+      boostBtn.classList.remove('active');
+    }
+  });
+
+  // Button controls
+  function bindBtn(btn, key) {
+    const on = e => { e.preventDefault(); ensureAudio(); input[key] = true; btn.classList.add('active'); };
+    const off = e => { e.preventDefault(); input[key] = false; btn.classList.remove('active'); };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointerleave', off);
+    btn.addEventListener('pointercancel', off);
+  }
+  bindBtn(leftBtn, 'left');
+  bindBtn(rightBtn, 'right');
+  bindBtn(boostBtn, 'boost');
+
+  // Canvas drag steering
+  canvas.addEventListener('pointerdown', e => {
+    if (!running) return;
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    input.pointerX = e.clientX - rect.left;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!running || input.pointerX === null) return;
+    const rect = canvas.getBoundingClientRect();
+    input.pointerX = e.clientX - rect.left;
+  });
+  const clearPointer = () => { input.pointerX = null; };
+  canvas.addEventListener('pointerup', clearPointer);
+  canvas.addEventListener('pointercancel', clearPointer);
+
+  // Initial draw behind overlay
+  resetGame();
+  draw();
+})();
+</script>
+</body>
+</html>
