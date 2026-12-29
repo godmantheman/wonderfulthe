@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>대장간 리듬: 용의 모루 (Dragon Anvil Forge)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #1a0f0a;
+    color: #fff3e0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+  }
+  .app {
+    display: flex; flex-direction: column;
+    width: 100%; max-width: 540px; height: 100%;
+    margin: 0 auto;
+    background: #23140e;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  }
+  .hud {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #351d13 0%, #26140c 100%);
+    border-bottom: 2px solid #5c321e;
+    gap: 8px;
+  }
+  .hud-group { display: flex; align-items: center; gap: 12px; }
+  .stat { display: flex; flex-direction: column; }
+  .stat-label { font-size: 10px; color: #d4a373; font-weight: 700; letter-spacing: 0.5px; }
+  .stat-val { font-size: 17px; font-weight: 900; color: #ffedd5; font-variant-numeric: tabular-nums; }
+  .stat-val.gold { color: #fbbf24; }
+  .hearts { font-size: 15px; letter-spacing: 2px; }
+  .mute-btn {
+    background: #4a2819; border: 1.5px solid #8c4f32; color: #fde68a;
+    border-radius: 10px; padding: 6px 10px; font-size: 14px; font-weight: 800;
+    cursor: pointer;
+  }
+  .mute-btn:active { transform: scale(0.95); }
+
+  .sub-hud {
+    flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 14px;
+    background: #1c0f09;
+    border-bottom: 1px solid #422416;
+    font-size: 12px; font-weight: 700;
+  }
+  .weapon-tag { color: #fb923c; }
+  .fever-wrap { display: flex; align-items: center; gap: 6px; }
+  .fever-bar-bg {
+    width: 90px; height: 9px; background: #3b1d12;
+    border-radius: 99px; overflow: hidden; border: 1px solid #6b3722;
+  }
+  .fever-bar-fill {
+    width: 0%; height: 100%;
+    background: linear-gradient(90deg, #f97316, #facc15);
+    transition: width 0.1s linear;
+  }
+
+  .stage-wrap {
+    flex: 1 1 auto;
+    position: relative;
+    overflow: hidden;
+    background: #180c07;
+  }
+  canvas {
+    display: block;
+    width: 100%; height: 100%;
+    touch-action: none;
+  }
+
+  .controls {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 0.9fr 1fr;
+    gap: 8px;
+    padding: 10px 12px 14px;
+    background: linear-gradient(0deg, #1a0d08 0%, #2a170f 100%);
+    border-top: 2px solid #5c321e;
+  }
+  .ctrl-btn {
+    border: none; border-radius: 14px;
+    padding: 15px 6px;
+    font-size: 15px; font-weight: 900;
+    color: #fff; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.45);
+    transition: transform 0.06s, box-shadow 0.06s;
+  }
+  .ctrl-btn small { font-size: 11px; opacity: 0.85; font-weight: 700; }
+  .ctrl-btn.left { background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%); border: 1.5px solid #fdba74; }
+  .ctrl-btn.both { background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%); border: 1.5px solid #fef08a; color: #1c0f09; }
+  .ctrl-btn.right { background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%); border: 1.5px solid #fca5a5; }
+  .ctrl-btn.pressed, .ctrl-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.45);
+  }
+
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(20, 10, 6, 0.88);
+    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+  .title-badge {
+    background: linear-gradient(90deg, #f97316, #eab308);
+    color: #1f0e07; font-size: 11px; font-weight: 900;
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 10px;
+    letter-spacing: 0.8px;
+  }
+  .overlay h1 {
+    font-size: 28px; font-weight: 900; color: #fef3c7;
+    margin-bottom: 8px; text-shadow: 0 3px 12px rgba(249,115,22,0.5);
+  }
+  .overlay p {
+    font-size: 13.5px; color: #fed7aa; line-height: 1.6;
+    margin-bottom: 18px; max-width: 340px;
+  }
+  .guide-box {
+    background: rgba(58, 30, 18, 0.8);
+    border: 1px solid #7c4327;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 12.5px; color: #fde68a; line-height: 1.7;
+    text-align: left; width: 100%; max-width: 340px;
+  }
+  .start-btn {
+    background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+    color: #1c0f09; border: 2px solid #fef08a;
+    border-radius: 14px; padding: 14px 34px;
+    font-size: 18px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45);
+  }
+  .start-btn:active { transform: scale(0.96); }
+  .result-stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    width: 100%; max-width: 300px; margin-bottom: 20px;
+  }
+  .res-card {
+    background: #331a10; border: 1px solid #6b3722;
+    border-radius: 12px; padding: 10px;
+  }
+  .res-card .lbl { font-size: 11px; color: #d4a373; }
+  .res-card .val { font-size: 20px; font-weight: 900; color: #fef3c7; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-group">
+      <div class="stat">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-val gold" id="scoreEl">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">BEST</span>
+        <span class="stat-val" id="bestEl">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">COMBO</span>
+        <span class="stat-val" id="comboEl">0</span>
+      </div>
+    </div>
+    <div class="hud-group">
+      <div class="hearts" id="heartsEl">🔥🔥🔥🔥🔥</div>
+      <button class="mute-btn" id="muteBtn" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+  </div>
+
+  <div class="sub-hud">
+    <span class="weapon-tag" id="weaponTag">⚒️ 1단계: 모험가의 단검 (104 BPM)</span>
+    <div class="fever-wrap">
+      <span id="feverLabel" style="color:#fdba74;">🔥 FEVER</span>
+      <div class="fever-bar-bg"><div class="fever-bar-fill" id="feverFill"></div></div>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="title-badge">DRAGON ANVIL RHYTHM</div>
+      <h1>대장간 리듬: 용의 모루</h1>
+      <p>신나는 켈틱 대장간 비트에 맞춰 불꽃 노트를 두드려 전설의 무기를 벼려내세요!</p>
+      <div class="guide-box">
+        • <b>🔥 왼쪽 불꽃</b>: <b>왼쪽 버튼</b> 또는 <b>← / A</b><br>
+        • <b>🔨 오른쪽 망치</b>: <b>오른쪽 버튼</b> 또는 <b>→ / D</b><br>
+        • <b>⚡ 황금 쌍타</b>: <b>가운데 강타</b> 또는 <b>Space</b><br>
+        • 연속 콤보로 <b>🔥 용광로 피버(2배 점수)</b> 발동!
+      </div>
+      <button class="start-btn" id="startBtn">단조 시작 ▶</button>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <div class="title-badge">FORGE COMPLETE</div>
+      <h1>화로가 식었어요!</h1>
+      <p id="endMsg">오늘도 훌륭한 솜씨였어요!</p>
+      <div class="result-stats">
+        <div class="res-card"><div class="lbl">최종 점수</div><div class="val" id="finalScore">0</div></div>
+        <div class="res-card"><div class="lbl">최고 기록</div><div class="val" id="finalBest">0</div></div>
+        <div class="res-card"><div class="lbl">완성 무기</div><div class="val" id="finalWeapons">0개</div></div>
+        <div class="res-card"><div class="lbl">최대 콤보</div><div class="val" id="finalMaxCombo">0</div></div>
+      </div>
+      <button class="start-btn" id="retryBtn">다시 벼리기 ↻</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn left" id="btnLeft">🔥 집게<small>← / A</small></button>
+    <button class="ctrl-btn both" id="btnBoth">⚡ 쌍타<small>Space</small></button>
+    <button class="ctrl-btn right" id="btnRight">🔨 망치<small>→ / D</small></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const BEST_KEY = 'dragon_anvil_forge_best_v1';
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const comboEl = document.getElementById('comboEl');
+  const heartsEl = document.getElementById('heartsEl');
+  const weaponTag = document.getElementById('weaponTag');
+  const feverLabel = document.getElementById('feverLabel');
+  const feverFill = document.getElementById('feverFill');
+  const muteBtn = document.getElementById('muteBtn');
+
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+
+  const btnLeft = document.getElementById('btnLeft');
+  const btnBoth = document.getElementById('btnBoth');
+  const btnRight = document.getElementById('btnRight');
+
+  const WEAPONS = [
+    { name: '모험가의 단검', icon: '🗡️', bpm: 104, color: '#fb923c' },
+    { name: '기사의 롱소드', icon: '⚔️', bpm: 112, color: '#facc15' },
+    { name: '드워프 전투도끼', icon: '🪓', bpm: 120, color: '#f87171' },
+    { name: '룬 마법 지팡이', icon: '🪄', bpm: 128, color: '#38bdf8' },
+    { name: '드래곤 슬레이어', icon: '🐉', bpm: 136, color: '#a78bfa' },
+    { name: '태양의 황금 왕관', icon: '👑', bpm: 144, color: '#fde047' }
+  ];
+
+  let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+  bestEl.textContent = bestScore;
+
+  // Web Audio Engine
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function playAnvilHit(type, quality) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    // Metallic clang
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const baseFreq = type === 'left' ? 523.25 : type === 'right' ? 659.25 : 783.99;
+    const mult = quality === 'PERFECT' ? 1.0 : 0.85;
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(baseFreq * mult, now);
+    osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.4, now + 0.06);
+    osc2.frequency.setValueAtTime(baseFreq * 2.5, now);
+
+    gain.gain.setValueAtTime(quality === 'PERFECT' ? 0.22 : 0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+    osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + 0.19); osc2.stop(now + 0.19);
+  }
+
+  function playBeatTick(stepIdx) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    // Kick / Snare folk percussion + pentatonic bass
+    const isKick = stepIdx % 2 === 0;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    if (isKick) {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(135, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.11);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.13);
+    } else {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.06);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.08);
+    }
+
+    // Celtic melody pluck on bar beats
+    const scale = [293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63];
+    const mOsc = audioCtx.createOscillator();
+    const mGain = audioCtx.createGain();
+    mOsc.type = 'sine';
+    mOsc.frequency.setValueAtTime(scale[stepIdx % scale.length], now);
+    mGain.gain.setValueAtTime(0.045, now);
+    mGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    mOsc.connect(mGain); mGain.connect(audioCtx.destination);
+    mOsc.start(now); mOsc.stop(now + 0.23);
+  }
+
+  function playMissSfx() {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.linearRampToValueAtTime(75, now + 0.16);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.19);
+  }
+
+  function playWeaponCompleteSfx() {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.065);
+      gain.gain.setValueAtTime(0.16, now + i * 0.065);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.25);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.26);
+    });
+  }
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  // Game State
+  let W = 400, H = 500;
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width;
+    H = rect.height;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let state = 'idle'; // idle | playing | over
+  let score = 0;
+  let combo = 0;
+  let maxCombo = 0;
+  let hp = 5;
+  let stageIdx = 0;
+  let weaponsForged = 0;
+  let weaponProgress = 0;
+  const WEAPON_STEPS = 14;
+
+  let feverGauge = 0;
+  let feverTimer = 0;
+  const FEVER_DURATION = 7.0;
+
+  let notes = [];
+  let sparks = [];
+  let floats = [];
+  let embers = [];
+
+  let songTime = 0;
+  let lastFrameTime = 0;
+  let nextBeatTime = 0;
+  let beatCount = 0;
+  let shakeTime = 0;
+  let hammerSwing = 0;
+  let tongsFlash = 0;
+  let bannerText = '';
+  let bannerTimer = 0;
+
+  const TRAVEL_TIME = 1.55; // seconds from edge to anvil target
+
+  function currentWeapon() {
+    return WEAPONS[Math.min(stageIdx, WEAPONS.length - 1)];
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score.toLocaleString();
+    bestEl.textContent = bestScore.toLocaleString();
+    comboEl.textContent = combo;
+    heartsEl.textContent = '🔥'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 5 - hp));
+    const w = currentWeapon();
+    weaponTag.textContent = `${w.icon} ${stageIdx + 1}단계: ${w.name} (${w.bpm} BPM)`;
+    if (feverTimer > 0) {
+      feverLabel.textContent = `🔥 x2 FEVER (${feverTimer.toFixed(1)}s)`;
+      feverLabel.style.color = '#facc15';
+      feverFill.style.width = `${(feverTimer / FEVER_DURATION) * 100}%`;
+    } else {
+      feverLabel.textContent = `🔥 FEVER`;
+      feverLabel.style.color = '#fdba74';
+      feverFill.style.width = `${Math.min(100, feverGauge)}%`;
+    }
+  }
+
+  function spawnEmber() {
+    embers.push({
+      x: Math.random() * W,
+      y: H + 10,
+      vx: (Math.random() - 0.5) * 24,
+      vy: -30 - Math.random() * 50,
+      r: 1.5 + Math.random() * 2.5,
+      alpha: 0.5 + Math.random() * 0.5
+    });
+  }
+
+  function spawnSparks(x, y, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 70 + Math.random() * 210;
+      sparks.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 60,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+        color,
+        r: 2 + Math.random() * 3
+      });
+    }
+  }
+
+  function addFloat(text, x, y, color) {
+    floats.push({ text, x, y, vy: -55, life: 0.75, color });
+  }
+
+  function startGame() {
+    ensureAudio();
+    state = 'playing';
+    score = 0;
+    combo = 0;
+    maxCombo = 0;
+    hp = 5;
+    stageIdx = 0;
+    weaponsForged = 0;
+    weaponProgress = 0;
+    feverGauge = 0;
+    feverTimer = 0;
+    notes = [];
+    sparks = [];
+    floats = [];
+    songTime = 0;
+    beatCount = 0;
+    nextBeatTime = 0.2;
+    bannerText = `${WEAPONS[0].icon} ${WEAPONS[0].name} 제작 시작!`;
+    bannerTimer = 2.0;
+
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    updateHud();
+    lastFrameTime = performance.now();
+  }
+
+  function gameOver() {
+    state = 'over';
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+    document.getElementById('finalScore').textContent = score.toLocaleString();
+    document.getElementById('finalBest').textContent = bestScore.toLocaleString();
+    document.getElementById('finalWeapons').textContent = `${weaponsForged}개`;
+    document.getElementById('finalMaxCombo').textContent = maxCombo;
+    document.getElementById('endMsg').textContent =
+      weaponsForged >= 4 ? '전설의 대장장이 반열에 오르셨어요! 🔥' :
+      weaponsForged >= 2 ? '뜨거운 망치질이 아주 훌륭했어요! ⚒️' :
+      '리듬을 타면 더 멋진 무기를 만들 수 있어요!';
+    endOverlay.classList.remove('hidden');
+    updateHud();
+  }
+
+  function scheduleBeat() {
+    const w = currentWeapon();
+    const beatSec = 60 / w.bpm;
+    playBeatTick(beatCount);
+
+    // Spawn note(s) for target time = songTime + TRAVEL_TIME
+    const targetTime = songTime + TRAVEL_TIME;
+    const r = Math.random();
+    let lane = 'right';
+    if (beatCount % 8 === 7 && stageIdx >= 1) {
+      lane = 'both';
+    } else if (r < 0.44) {
+      lane = 'left';
+    } else if (r < 0.88) {
+      lane = 'right';
+    } else {
+      lane = 'both';
+    }
+    notes.push({
+      lane,
+      targetTime,
+      hit: false,
+      missed: false
+    });
+
+    beatCount++;
+    nextBeatTime += beatSec;
+  }
+
+  function triggerLane(lane) {
+    if (state !== 'playing') return;
+    ensureAudio();
+
+    if (lane === 'left') tongsFlash = 0.16;
+    if (lane === 'right') hammerSwing = 0.2;
+    if (lane === 'both') { tongsFlash = 0.18; hammerSwing = 0.22; }
+
+    const cx = W / 2;
+    const cy = H * 0.56;
+
+    // Find closest unhit note in matching lane within hit window
+    const HIT_GOOD = 0.185;
+    const HIT_PERFECT = 0.09;
+
+    let bestNote = null;
+    let bestDiff = 999;
+    for (const n of notes) {
+      if (n.hit || n.missed) continue;
+      if (n.lane !== lane) continue;
+      const diff = Math.abs(n.targetTime - songTime);
+      if (diff <= HIT_GOOD && diff < bestDiff) {
+        bestDiff = diff;
+        bestNote = n;
+      }
+    }
+
+    if (!bestNote) {
+      // Minor visual spark even on empty swing, no penalty unless note missed
+      spawnSparks(cx, cy - 10, '#78350f', 4);
+      return;
+    }
+
+    bestNote.hit = true;
+    const isPerfect = bestDiff <= HIT_PERFECT;
+    const quality = isPerfect ? 'PERFECT' : 'GOOD';
+    playAnvilHit(lane, quality);
+
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+
+    const feverMult = feverTimer > 0 ? 2 : 1;
+    const comboBonus = Math.min(3, 1 + Math.floor(combo / 10) * 0.25);
+    const pts = Math.round((isPerfect ? 150 : 90) * comboBonus * feverMult);
+    score += pts;
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem(BEST_KEY, String(bestScore));
+    }
+
+    if (feverTimer <= 0) {
+      feverGauge += isPerfect ? 14 : 8;
+      if (feverGauge >= 100) {
+        feverGauge = 0;
+        feverTimer = FEVER_DURATION;
+        addFloat('🔥 FURNACE FEVER x2!', cx, cy - 95, '#facc15');
+      }
+    }
+
+    shakeTime = isPerfect ? 0.1 : 0.05;
+    const sparkColor = lane === 'left' ? '#fb923c' : lane === 'right' ? '#f87171' : '#fde047';
+    spawnSparks(cx, cy - 16, sparkColor, isPerfect ? 20 : 11);
+    addFloat(`${quality}! +${pts}`, cx, cy - 62, isPerfect ? '#fde047' : '#fed7aa');
+
+    weaponProgress++;
+    if (weaponProgress >= WEAPON_STEPS) {
+      weaponProgress = 0;
+      weaponsForged++;
+      score += 500 * feverMult;
+      if (hp < 5) hp++;
+      stageIdx++;
+      const nw = currentWeapon();
+      playWeaponCompleteSfx();
+      spawnSparks(cx, cy - 30, '#fef08a', 34);
+      bannerText = `✨ ${nw.icon} ${nw.name} 단조 시작! (${nw.bpm} BPM)`;
+      bannerTimer = 2.4;
+    }
+
+    updateHud();
+  }
+
+  function handleMiss(n) {
+    n.missed = true;
+    combo = 0;
+    hp--;
+    playMissSfx();
+    shakeTime = 0.18;
+    addFloat('MISS!', W / 2, H * 0.56 - 55, '#ef4444');
+    updateHud();
+    if (hp <= 0) {
+      gameOver();
+    }
+  }
+
+  function bindBtn(el, lane) {
+    const down = (e) => {
+      e.preventDefault();
+      el.classList.add('pressed');
+      triggerLane(lane);
+    };
+    const up = () => el.classList.remove('pressed');
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('pointercancel', up);
+  }
+  bindBtn(btnLeft, 'left');
+  bindBtn(btnBoth, 'both');
+  bindBtn(btnRight, 'right');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') {
+      btnLeft.classList.add('pressed');
+      triggerLane('left');
+    } else if (k === 'arrowright' || k === 'd') {
+      btnRight.classList.add('pressed');
+      triggerLane('right');
+    } else if (k === ' ' || k === 'arrowdown' || k === 's') {
+      e.preventDefault();
+      if (state === 'idle' || state === 'over') startGame();
+      else {
+        btnBoth.classList.add('pressed');
+        triggerLane('both');
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') btnLeft.classList.remove('pressed');
+    if (k === 'arrowright' || k === 'd') btnRight.classList.remove('pressed');
+    if (k === ' ' || k === 'arrowdown' || k === 's') btnBoth.classList.remove('pressed');
+  });
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', startGame);
+
+  function drawForgeBackground() {
+    // Brick & warm furnace glow
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1c0f0a');
+    grad.addColorStop(0.55, '#2b150c');
+    grad.addColorStop(1, '#140a06');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Furnace arch in upper center
+    const fx = W / 2, fy = H * 0.25;
+    const glowR = feverTimer > 0 ? 185 : 135;
+    const rg = ctx.createRadialGradient(fx, fy, 12, fx, fy, glowR);
+    rg.addColorStop(0, feverTimer > 0 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(249, 115, 22, 0.45)');
+    rg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(fx, fy, glowR, 0, Math.PI * 2); ctx.fill();
+
+    // Stone furnace frame
+    ctx.fillStyle = '#3c2116';
+    ctx.beginPath();
+    ctx.arc(fx, fy + 24, 62, Math.PI, 0);
+    ctx.lineTo(fx + 62, fy + 58);
+    ctx.lineTo(fx - 62, fy + 58);
+    ctx.closePath();
+    ctx.fill();
+
+    // Fire inside furnace
+    ctx.fillStyle = feverTimer > 0 ? '#fde047' : '#f97316';
+    ctx.beginPath();
+    ctx.arc(fx, fy + 34, 38, Math.PI, 0);
+    ctx.lineTo(fx + 38, fy + 54);
+    ctx.lineTo(fx - 38, fy + 54);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawAnvilAndWeapon(cx, cy) {
+    // Anvil body
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.moveTo(cx - 58, cy + 6);
+    ctx.lineTo(cx + 68, cy + 6);
+    ctx.lineTo(cx + 46, cy + 28);
+    ctx.lineTo(cx - 42, cy + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cx - 26, cy + 28, 52, 26);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(cx - 44, cy + 52, 88, 12);
+
+    // Glowing weapon progress bar on anvil
+    const w = currentWeapon();
+    const pct = weaponProgress / WEAPON_STEPS;
+    ctx.fillStyle = '#1e1b18';
+    ctx.fillRect(cx - 48, cy + 72, 96, 8);
+    ctx.fillStyle = w.color;
+    ctx.fillRect(cx - 48, cy + 72, 96 * pct, 8);
+
+    // Glowing hot ingot / weapon silhouette
+    ctx.save();
+    ctx.translate(cx, cy - 8);
+    if (tongsFlash > 0) ctx.rotate(-0.14);
+    ctx.fillStyle = feverTimer > 0 ? '#fef08a' : '#fb923c';
+    ctx.shadowColor = '#f97316';
+    ctx.shadowBlur = 16;
+    ctx.fillRect(-34, -5, 68, 10);
+    ctx.restore();
+
+    // Hammer visual swing
+    ctx.save();
+    ctx.translate(cx + 56, cy - 28);
+    const angle = hammerSwing > 0 ? -0.95 * (hammerSwing / 0.22) : 0.25;
+    ctx.rotate(angle);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(-5, -36, 10, 44);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-18, -50, 36, 18);
+    ctx.restore();
+  }
+
+  function drawLanesAndNotes(cx, cy) {
+    // Track rails: left -> center, right -> center, top -> center (both)
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.28)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(20, cy - 10); ctx.lineTo(W - 20, cy - 10);
+    ctx.moveTo(cx, 30); ctx.lineTo(cx, cy - 10);
+    ctx.stroke();
+
+    // Target strike ring
+    ctx.strokeStyle = feverTimer > 0 ? '#fde047' : '#fb923c';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 10, 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Draw moving notes
+    for (const n of notes) {
+      if (n.hit || n.missed) continue;
+      const timeLeft = n.targetTime - songTime;
+      const progress = 1 - (timeLeft / TRAVEL_TIME); // 0 at edge, 1 at target
+      if (progress < -0.1) continue;
+
+      let nx = cx, ny = cy - 10;
+      let color = '#fb923c', icon = '🔥';
+      if (n.lane === 'left') {
+        nx = 18 + (cx - 18) * progress;
+        color = '#f97316'; icon = '🔥';
+      } else if (n.lane === 'right') {
+        nx = (W - 18) - ((W - 18) - cx) * progress;
+        color = '#ef4444'; icon = '🔨';
+      } else {
+        ny = 24 + ((cy - 10) - 24) * progress;
+        color = '#eab308'; icon = '⚡';
+      }
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(icon, nx, ny + 1);
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
+    lastFrameTime = now;
+
+    if (Math.random() < 0.25) spawnEmber();
+
+    if (state === 'playing') {
+      songTime += dt;
+      if (feverTimer > 0) {
+        feverTimer = Math.max(0, feverTimer - dt);
+        updateHud();
+      }
+      if (hammerSwing > 0) hammerSwing = Math.max(0, hammerSwing - dt);
+      if (tongsFlash > 0) tongsFlash = Math.max(0, tongsFlash - dt);
+      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+      if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+
+      while (songTime >= nextBeatTime) {
+        scheduleBeat();
+      }
+
+      for (const n of notes) {
+        if (!n.hit && !n.missed && songTime - n.targetTime > 0.19) {
+          handleMiss(n);
+        }
+      }
+      notes = notes.filter(n => !n.hit && !n.missed);
+    }
+
+    // Update particles
+    for (const e of embers) {
+      e.x += e.vx * dt; e.y += e.vy * dt; e.alpha -= 0.25 * dt;
+    }
+    embers = embers.filter(e => e.alpha > 0 && e.y > -20);
+
+    for (const s of sparks) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 320 * dt; s.life -= dt;
+    }
+    sparks = sparks.filter(s => s.life > 0);
+
+    for (const f of floats) {
+      f.y += f.vy * dt; f.life -= dt;
+    }
+    floats = floats.filter(f => f.life > 0);
+
+    // Draw
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    }
+    drawForgeBackground();
+
+    for (const e of embers) {
+      ctx.fillStyle = `rgba(251, 146, 60, ${e.alpha})`;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const cx = W / 2, cy = H * 0.56;
+    drawLanesAndNotes(cx, cy);
+    drawAnvilAndWeapon(cx, cy);
+
+    for (const s of sparks) {
+      ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+      ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const f of floats) {
+      ctx.globalAlpha = Math.max(0, f.life / 0.75);
+      ctx.font = '900 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    if (bannerTimer > 0) {
+      ctx.fillStyle = 'rgba(30, 15, 8, 0.85)';
+      ctx.fillRect(W * 0.1, 14, W * 0.8, 36);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(W * 0.1, 14, W * 0.8, 36);
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = '800 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(bannerText, W / 2, 37);
+    }
+
+    ctx.restore();
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
