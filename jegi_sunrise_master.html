@@ -510,11 +510,11 @@
 
   function resetJegiForServe() {
     jegi.x = player.x;
-    jegi.y = groundY - 195;
-    jegi.vx = (Math.random() - 0.5) * 35;
-    jegi.vy = -80;
+    jegi.y = groundY - 245;
+    jegi.vx = (Math.random() - 0.5) * 24;
+    jegi.vy = -190;
     jegi.vrot = 0.8;
-    jegi.invuln = 0.25;
+    jegi.invuln = 0.35;
     jegi.trail = [];
     jegi.served = true;
   }
@@ -812,7 +812,7 @@
     if (player.kickCooldown > 0) player.kickCooldown = Math.max(0, player.kickCooldown - dt);
 
     // Jegi physics
-    const gravity = 760 + Math.min(170, kicks * 2.4);
+    const gravity = 680 + Math.min(200, kicks * 2.5);
     jegi.vy += gravity * dt;
     jegi.vx += wind * dt * 0.72;
     jegi.vx *= Math.pow(0.75, dt);
