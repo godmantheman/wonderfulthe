@@ -519,6 +519,10 @@
     }
     if (moved > 0) {
       score += moved * (feverTimer > 0 ? 4 : 2);
+      if (score > best) {
+        best = score;
+        localStorage.setItem(BEST_KEY, String(best));
+      }
       sfxDrop();
     }
     lockActive();
@@ -532,6 +536,7 @@
     active = null;
     sfxLand();
     applyGravity();
+    updateHUD();
     chain = 0;
     resolveStep();
   }
