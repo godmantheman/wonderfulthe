@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>과일 젤리 팝: 구름 피크닉</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: linear-gradient(180deg, #9be2fe 0%, #d8f3ff 52%, #e6f7d4 100%);
+    color: #3d2c2e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Subtle picnic gingham stripe overlay */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 18% 12%, rgba(255,255,255,0.75) 0 38px, transparent 39px),
+      radial-gradient(circle at 23% 14%, rgba(255,255,255,0.65) 0 28px, transparent 29px),
+      radial-gradient(circle at 82% 18%, rgba(255,255,255,0.72) 0 42px, transparent 43px),
+      radial-gradient(circle at 87% 19%, rgba(255,255,255,0.62) 0 26px, transparent 27px);
+    z-index: 0;
+  }
+
+  .app {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 460px; height: 100%;
+    display: flex; flex-direction: column;
+    padding: 8px 10px 10px;
+    gap: 6px;
+  }
+
+  /* Top HUD Bar */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px;
+    background: rgba(255, 252, 245, 0.92);
+    border: 2px solid #f2d5c4;
+    border-radius: 16px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 12px rgba(109, 76, 65, 0.08);
+    flex-shrink: 0;
+  }
+  .hud-stats {
+    display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0;
+  }
+  .stat {
+    display: flex; flex-direction: column; line-height: 1.1;
+  }
+  .stat-label {
+    font-size: 9px; font-weight: 800; color: #9c7a6b; letter-spacing: 0.4px;
+  }
+  .stat-val {
+    font-size: 16px; font-weight: 900; color: #3d2c2e;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-val.accent { color: #e84855; }
+  .hud-right {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .next-box {
+    display: flex; align-items: center; gap: 4px;
+    background: #fff5ea;
+    border: 2px solid #f0c9a8;
+    border-radius: 12px;
+    padding: 3px 6px;
+  }
+  .next-label {
+    font-size: 9px; font-weight: 900; color: #b07a52;
+    writing-mode: vertical-rl;
+    letter-spacing: 1px;
+  }
+  #nextCanvas {
+    display: block; width: 30px; height: 52px;
+  }
+  .icon-btn {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    border: 2px solid #f0c9a8;
+    background: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 #e6b892;
+  }
+  .icon-btn:active { transform: translateY(2px); box-shadow: none; }
+
+  /* Fever bar */
+  .fever-wrap {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 4px; flex-shrink: 0;
+  }
+  .fever-tag {
+    font-size: 11px; font-weight: 900; color: #c45c26; white-space: nowrap;
+  }
+  .fever-track {
+    flex: 1; height: 10px;
+    background: rgba(255,255,255,0.85);
+    border: 1.5px solid #ecc6a8;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .fever-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ffbe0b, #ff5d8f, #fb5607);
+    border-radius: 99px;
+    transition: width 0.15s ease;
+  }
+  .fever-fill.active {
+    background: linear-gradient(90deg, #ff5d8f, #ffbe0b, #8ac926, #3a86ff);
+  }
+  .lv-badge {
+    font-size: 11px; font-weight: 900;
+    background: #ffe8a3; color: #7a4f01;
+    border: 1.5px solid #f0c34e;
+    border-radius: 99px; padding: 1px 8px;
+  }
+
+  /* Board area */
+  .stage-wrap {
+    flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  #board {
+    display: block;
+    background: #fffdf8;
+    border: 4px solid #f4a261;
+    border-radius: 18px;
+    box-shadow:
+      0 10px 24px rgba(109, 76, 65, 0.18),
+      inset 0 0 0 2px rgba(255, 224, 178, 0.7);
+    touch-action: none;
+  }
+
+  /* Overlay */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+    background: rgba(255, 248, 236, 0.72);
+    backdrop-filter: blur(4px);
+    border-radius: 18px;
+    z-index: 5;
+  }
+  .overlay.hidden { display: none; }
+  .modal {
+    width: 100%; max-width: 286px;
+    background: #fffdf8;
+    border: 3px solid #f4a261;
+    border-radius: 22px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(109, 76, 65, 0.18);
+  }
+  .modal-emoji { font-size: 40px; margin-bottom: 6px; }
+  .modal-title {
+    font-size: 20px; font-weight: 900; color: #3d2c2e;
+    margin-bottom: 6px; line-height: 1.25;
+  }
+  .modal-sub {
+    font-size: 12.5px; color: #6e554d; line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .modal-score {
+    background: #fff4e6;
+    border: 2px solid #f4cba4;
+    border-radius: 14px;
+    padding: 10px; margin-bottom: 14px;
+    display: flex; justify-content: space-around;
+  }
+  .primary-btn {
+    width: 100%;
+    border: none; border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 15px; font-weight: 900; color: #fff;
+    background: linear-gradient(135deg, #ff6b6b, #ff9f1c);
+    box-shadow: 0 4px 0 #d95a38;
+    cursor: pointer;
+  }
+  .primary-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d95a38; }
+  .mini-hint {
+    margin-top: 10px; font-size: 11px; color: #8c7065;
+  }
+
+  /* Bottom Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+    flex-shrink: 0;
+  }
+  .ctrl-btn {
+    height: 50px;
+    border-radius: 14px;
+    border: 2px solid #f0c9a8;
+    background: #fffdf8;
+    color: #5c3d32;
+    font-size: 19px; font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #e6b892;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .ctrl-btn span {
+    font-size: 9px; font-weight: 800; color: #9c7a6b; margin-top: 2px;
+  }
+  .ctrl-btn.rot { background: #fff5d6; border-color: #f0ca59; box-shadow: 0 3px 0 #dfb033; }
+  .ctrl-btn.drop { background: #ffe5e5; border-color: #f49b9b; box-shadow: 0 3px 0 #e07676; color: #b93844; }
+  .ctrl-btn:active { transform: translateY(3px); box-shadow: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="hud-stats">
+      <div class="stat">
+        <span class="stat-label">SCORE</span>
+        <span class="stat-val accent" id="scoreEl">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">BEST</span>
+        <span class="stat-val" id="bestEl">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">CHAIN</span>
+        <span class="stat-val" id="chainEl">x0</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="next-box">
+        <span class="next-label">NEXT</span>
+        <canvas id="nextCanvas" width="60" height="104"></canvas>
+      </div>
+      <button class="icon-btn" id="soundBtn" title="효과음">🔊</button>
+    </div>
+  </div>
+
+  <div class="fever-wrap">
+    <span class="fever-tag" id="feverTag">🧺 피크닉 피버</span>
+    <div class="fever-track"><div class="fever-fill" id="feverFill"></div></div>
+    <span class="lv-badge" id="lvEl">Lv.1</span>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="board" width="324" height="648"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="modal">
+        <div class="modal-emoji">🍓🍋🍈🍇</div>
+        <div class="modal-title">과일 젤리 팝:<br>구름 피크닉</div>
+        <div class="modal-sub">
+          같은 색 젤리 <b>4개 이상</b>을 붙이면 팡!<br>
+          연쇄 콤보로 <b>🌈 무지개 젤리</b>와<br>
+          <b>🧺 피크닉 피버(2배 점수)</b>를 터뜨려요!
+        </div>
+        <button class="primary-btn" id="startBtn">피크닉 시작 ▶</button>
+        <div class="mini-hint">이동 ←→ / 회전 ↑·W / 소프트드롭 ↓ / 즉시낙하 Space</div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="modal">
+        <div class="modal-emoji">🧺</div>
+        <div class="modal-title">피크닉 종료!</div>
+        <div class="modal-score">
+          <div class="stat">
+            <span class="stat-label">SCORE</span>
+            <span class="stat-val accent" id="finalScoreEl">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">MAX CHAIN</span>
+            <span class="stat-val" id="finalChainEl">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">BEST</span>
+            <span class="stat-val" id="finalBestEl">0</span>
+          </div>
+        </div>
+        <button class="primary-btn" id="retryBtn">다시 플레이 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btnLeft">◀<span>이동</span></button>
+    <button class="ctrl-btn" id="btnRight">▶<span>이동</span></button>
+    <button class="ctrl-btn rot" id="btnRot">↻<span>회전</span></button>
+    <button class="ctrl-btn" id="btnDown">▼<span>하강</span></button>
+    <button class="ctrl-btn drop" id="btnDrop">⤓<span>낙하</span></button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const COLS = 6;
+  const ROWS = 12;
+  const SPAWN_COL = 2;
+  const BEST_KEY = 'cloud_jelly_picnic_best_v1';
+
+  // Fruit jelly palette (bright, sunlit, high contrast)
+  // 0..3 = regular, 4 = rainbow wild
+  const JELLY = [
+    { name: '딸기', fill: '#ff5c6c', light: '#ff9ea7', dark: '#c92f42', leaf: '#45b649' },
+    { name: '레몬', fill: '#ffd23f', light: '#fff09c', dark: '#d49a00', leaf: '#7ac74f' },
+    { name: '멜론', fill: '#4cc97a', light: '#9ef0b8', dark: '#238a4b', leaf: '#2d6a4f' },
+    { name: '포도', fill: '#9b72ff', light: '#cbb5ff', dark: '#643bc9', leaf: '#45b649' },
+    { name: '무지개', fill: '#ff85b3', light: '#ffffff', dark: '#ffbe0b', leaf: '#3a86ff' },
+  ];
+
+  // Rotation offsets for satellite around pivot: 0=up, 1=right, 2=down, 3=left
+  const ROT_OFF = [
+    { dc: 0, dr: -1 },
+    { dc: 1, dr: 0 },
+    { dc: 0, dr: 1 },
+    { dc: -1, dr: 0 },
+  ];
+
+  // DOM
+  const boardCanvas = document.getElementById('board');
+  const ctx = boardCanvas.getContext('2d');
+  const nextCanvas = document.getElementById('nextCanvas');
+  const nctx = nextCanvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const scoreEl = document.getElementById('scoreEl');
+  const bestEl = document.getElementById('bestEl');
+  const chainEl = document.getElementById('chainEl');
+  const lvEl = document.getElementById('lvEl');
+  const feverFill = document.getElementById('feverFill');
+  const feverTag = document.getElementById('feverTag');
+  const soundBtn = document.getElementById('soundBtn');
+  const startOverlay = document.getElementById('startOverlay');
+  const overOverlay = document.getElementById('overOverlay');
+  const finalScoreEl = document.getElementById('finalScoreEl');
+  const finalChainEl = document.getElementById('finalChainEl');
+  const finalBestEl = document.getElementById('finalBestEl');
+
+  // Audio
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, type = 'sine', vol = 0.08, slideTo = null) {
+    if (muted || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, now);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + dur + 0.02);
+  }
+  const sfxMove = () => tone(360, 0.045, 'triangle', 0.05, 420);
+  const sfxRot = () => tone(520, 0.06, 'sine', 0.06, 680);
+  const sfxLand = () => tone(190, 0.08, 'triangle', 0.08, 110);
+  const sfxDrop = () => tone(320, 0.11, 'sine', 0.07, 140);
+  const sfxPop = (chain) => {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+    const base = scale[Math.min(chain - 1, scale.length - 1)];
+    tone(base, 0.16, 'triangle', 0.11, base * 1.18);
+    setTimeout(() => tone(base * 1.25, 0.14, 'sine', 0.08, base * 1.5), 45);
+  };
+  const sfxFever = () => {
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, 0.16, 'triangle', 0.09), i * 65));
+  };
+  const sfxOver = () => {
+    [392, 330, 262, 196].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'sine', 0.09), i * 90));
+  };
+
+  // Game State
+  let grid = [];
+  let active = null; // { c, r, rot, pivot, sat }
+  let nextPair = null;
+  let score = 0;
+  let best = Number(localStorage.getItem(BEST_KEY) || 0);
+  let level = 1;
+  let totalCleared = 0;
+  let popsSinceRainbow = 0;
+  let chain = 0;
+  let maxChain = 0;
+  let feverGauge = 0; // 0..100
+  let feverTimer = 0; // seconds
+  let mode = 'idle'; // idle | falling | resolving | over
+  let fallAcc = 0;
+  let resolveTimer = 0;
+  let softDrop = false;
+  let shake = 0;
+  let particles = [];
+  let floaters = [];
+  let popFlash = []; // {c, r, t}
+  let time = 0;
+  let cellSize = 54;
+
+  bestEl.textContent = best.toLocaleString();
+
+  function makeGrid() {
+    return Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+  }
+
+  function randomColor() {
+    return Math.floor(Math.random() * 4);
+  }
+
+  function createPair() {
+    let pivot = randomColor();
+    let sat = randomColor();
+    if (popsSinceRainbow >= 16) {
+      popsSinceRainbow = 0;
+      sat = 4; // rainbow wild!
+    }
+    return { pivot, sat };
+  }
+
+  function resizeBoard() {
+    const rect = stageWrap.getBoundingClientRect();
+    const maxW = rect.width - 12;
+    const maxH = rect.height - 12;
+    const cs = Math.max(28, Math.floor(Math.min(maxW / COLS, maxH / ROWS)));
+    cellSize = cs;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    boardCanvas.style.width = (cs * COLS) + 'px';
+    boardCanvas.style.height = (cs * ROWS) + 'px';
+    boardCanvas.width = cs * COLS * dpr;
+    boardCanvas.height = cs * ROWS * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function satPos(p) {
+    const off = ROT_OFF[p.rot];
+    return { c: p.c + off.dc, r: p.r + off.dr };
+  }
+
+  function isCellFree(c, r) {
+    if (c < 0 || c >= COLS || r >= ROWS) return false;
+    if (r < 0) return true;
+    return grid[r][c] === -1;
+  }
+
+  function canPlace(c, r, rot) {
+    const off = ROT_OFF[rot];
+    return isCellFree(c, r) && isCellFree(c + off.dc, r + off.dr);
+  }
+
+  function spawnPair() {
+    const pair = nextPair || createPair();
+    nextPair = createPair();
+    drawNext();
+    const candidate = { c: SPAWN_COL, r: 0, rot: 0, pivot: pair.pivot, sat: pair.sat };
+    if (grid[0][SPAWN_COL] !== -1) {
+      gameOver();
+      return;
+    }
+    active = candidate;
+    mode = 'falling';
+    fallAcc = 0;
+  }
+
+  function fallInterval() {
+    const base = Math.max(0.18, 0.78 - (level - 1) * 0.055);
+    return softDrop ? Math.min(0.055, base) : base;
+  }
+
+  function moveActive(dc) {
+    if (mode !== 'falling' || !active) return;
+    if (canPlace(active.c + dc, active.r, active.rot)) {
+      active.c += dc;
+      sfxMove();
+    }
+  }
+
+  function rotateActive() {
+    if (mode !== 'falling' || !active) return;
+    const nextRot = (active.rot + 1) % 4;
+    if (canPlace(active.c, active.r, nextRot)) {
+      active.rot = nextRot;
+      sfxRot();
+      return;
+    }
+    // Simple wall kick
+    for (const kick of [-1, 1]) {
+      if (canPlace(active.c + kick, active.r, nextRot)) {
+        active.c += kick;
+        active.rot = nextRot;
+        sfxRot();
+        return;
+      }
+    }
+    // Floor kick up
+    if (canPlace(active.c, active.r - 1, nextRot)) {
+      active.r -= 1;
+      active.rot = nextRot;
+      sfxRot();
+    }
+  }
+
+  function hardDrop() {
+    if (mode !== 'falling' || !active) return;
+    let moved = 0;
+    while (canPlace(active.c, active.r + 1, active.rot)) {
+      active.r++;
+      moved++;
+    }
+    if (moved > 0) {
+      score += moved * (feverTimer > 0 ? 4 : 2);
+      sfxDrop();
+    }
+    lockActive();
+  }
+
+  function lockActive() {
+    if (!active) return;
+    const s = satPos(active);
+    if (active.r >= 0 && active.r < ROWS) grid[active.r][active.c] = active.pivot;
+    if (s.r >= 0 && s.r < ROWS) grid[s.r][s.c] = active.sat;
+    active = null;
+    sfxLand();
+    applyGravity();
+    chain = 0;
+    resolveStep();
+  }
+
+  function applyGravity() {
+    for (let c = 0; c < COLS; c++) {
+      let write = ROWS - 1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r][c] !== -1) {
+          if (r !== write) {
+            grid[write][c] = grid[r][c];
+            grid[r][c] = -1;
+          }
+          write--;
+        }
+      }
+    }
+  }
+
+  function findMatches() {
+    const toClear = new Set();
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+    // For each regular color (0..3), BFS treating rainbow (4) as matching wildcard
+    for (let color = 0; color < 4; color++) {
+      const visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (visited[r][c] || grid[r][c] !== color) continue;
+          const queue = [[c, r]];
+          const group = [];
+          visited[r][c] = true;
+          while (queue.length) {
+            const [cc, rr] = queue.shift();
+            group.push([cc, rr]);
+            for (const [dc, dr] of dirs) {
+              const nc = cc + dc, nr = rr + dr;
+              if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) continue;
+              if (visited[nr][nc]) continue;
+              const val = grid[nr][nc];
+              if (val === color || val === 4) {
+                visited[nr][nc] = true;
+                queue.push([nc, nr]);
+              }
+            }
+          }
+          if (group.length >= 4) {
+            for (const [gc, gr] of group) {
+              toClear.add(gc + ',' + gr);
+            }
+          }
+        }
+      }
+    }
+    return [...toClear].map(k => k.split(',').map(Number));
+  }
+
+  function spawnPopParticles(c, r, colorIdx) {
+    const cx = (c + 0.5) * cellSize;
+    const cy = (r + 0.5) * cellSize;
+    const col = JELLY[colorIdx] ? JELLY[colorIdx].fill : '#ff85b3';
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+      const spd = 60 + Math.random() * 110;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: 3.5 + Math.random() * 4,
+        color: colorIdx === 4 ? ['#ff5c6c','#ffd23f','#4cc97a','#9b72ff'][i % 4] : col,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+      });
+    }
+  }
+
+  function resolveStep() {
+    const matches = findMatches();
+    if (!matches.length) {
+      if (grid[0][SPAWN_COL] !== -1) {
+        gameOver();
+        return;
+      }
+      spawnPair();
+      return;
+    }
+
+    chain++;
+    if (chain > maxChain) maxChain = chain;
+    mode = 'resolving';
+    resolveTimer = 0.28;
+
+    let sumX = 0, sumY = 0;
+    for (const [c, r] of matches) {
+      const val = grid[r][c];
+      spawnPopParticles(c, r, val);
+      popFlash.push({ c, r, t: 0.22 });
+      grid[r][c] = -1;
+      sumX += (c + 0.5) * cellSize;
+      sumY += (r + 0.5) * cellSize;
+    }
+
+    const mult = chain * (feverTimer > 0 ? 2 : 1);
+    const pts = matches.length * 40 * mult + (chain >= 2 ? chain * 80 : 0);
+    score += pts;
+    totalCleared += matches.length;
+    popsSinceRainbow += matches.length;
+    level = Math.min(10, 1 + Math.floor(totalCleared / 26));
+
+    // Charge fever
+    if (feverTimer <= 0) {
+      feverGauge = Math.min(100, feverGauge + matches.length * 3.8 + (chain >= 2 ? chain * 9 : 0));
+      if (feverGauge >= 100) {
+        feverTimer = 8.0;
+        feverGauge = 100;
+        sfxFever();
+        floaters.push({ x: (COLS * cellSize) / 2, y: (ROWS * cellSize) * 0.42, text: '🧺 PICNIC FEVER! x2', color: '#e84855', size: 22, life: 1.25 });
+      }
+    }
+
+    // Bonus rainbow on 3+ chain!
+    if (chain >= 3 && popsSinceRainbow < 16) popsSinceRainbow = 16;
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+
+    shake = Math.min(8, 2 + chain * 1.8);
+    sfxPop(chain);
+    const fx = sumX / matches.length;
+    const fy = sumY / matches.length;
+    floaters.push({
+      x: Math.max(48, Math.min(COLS * cellSize - 48, fx)),
+      y: Math.max(36, fy),
+      text: chain >= 2 ? `${chain}연쇄! +${pts}` : `+${pts}`,
+      color: chain >= 3 ? '#d90429' : chain === 2 ? '#e07a00' : '#3d2c2e',
+      size: chain >= 2 ? 20 : 15,
+      life: 0.9,
+    });
+
+    updateHUD();
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score.toLocaleString();
+    bestEl.textContent = best.toLocaleString();
+    chainEl.textContent = 'x' + chain;
+    lvEl.textContent = 'Lv.' + level;
+    const pct = feverTimer > 0 ? (feverTimer / 8.0) * 100 : feverGauge;
+    feverFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    feverFill.classList.toggle('active', feverTimer > 0);
+    feverTag.textContent = feverTimer > 0 ? `🔥 FEVER x2 (${feverTimer.toFixed(1)}s)` : '🧺 피크닉 피버';
+  }
+
+  function startGame() {
+    ensureAudio();
+    grid = makeGrid();
+    active = null;
+    nextPair = createPair();
+    score = 0;
+    level = 1;
+    totalCleared = 0;
+    popsSinceRainbow = 0;
+    chain = 0;
+    maxChain = 0;
+    feverGauge = 0;
+    feverTimer = 0;
+    softDrop = false;
+    particles = [];
+    floaters = [];
+    popFlash = [];
+    startOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    updateHUD();
+    spawnPair();
+  }
+
+  function gameOver() {
+    mode = 'over';
+    active = null;
+    sfxOver();
+    finalScoreEl.textContent = score.toLocaleString();
+    finalChainEl.textContent = 'x' + maxChain;
+    finalBestEl.textContent = best.toLocaleString();
+    overOverlay.classList.remove('hidden');
+    updateHUD();
+  }
+
+  // Drawing helpers
+  function drawJelly(c, targetCtx, x, y, size, colorIdx, squash = 1, wob = 0) {
+    const j = JELLY[colorIdx];
+    const r = size * 0.44;
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.scale(squash + wob, 2 - squash - wob * 0.7);
+
+    // Shadow
+    targetCtx.fillStyle = 'rgba(109, 76, 65, 0.14)';
+    targetCtx.beginPath();
+    targetCtx.ellipse(0, r * 0.85, r * 0.82, r * 0.28, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Body
+    if (colorIdx === 4) {
+      const grad = targetCtx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, '#ff5c6c');
+      grad.addColorStop(0.35, '#ffd23f');
+      grad.addColorStop(0.7, '#4cc97a');
+      grad.addColorStop(1, '#9b72ff');
+      targetCtx.fillStyle = grad;
+    } else {
+      const grad = targetCtx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.15);
+      grad.addColorStop(0, j.light);
+      grad.addColorStop(0.45, j.fill);
+      grad.addColorStop(1, j.dark);
+      targetCtx.fillStyle = grad;
+    }
+
+    targetCtx.beginPath();
+    targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.lineWidth = Math.max(1.5, size * 0.045);
+    targetCtx.strokeStyle = 'rgba(61, 44, 46, 0.2)';
+    targetCtx.stroke();
+
+    // Little leaf/stem on top
+    targetCtx.fillStyle = j.leaf;
+    targetCtx.beginPath();
+    targetCtx.ellipse(r * 0.18, -r * 0.88, r * 0.24, r * 0.12, -0.5, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Gloss highlight
+    targetCtx.fillStyle = 'rgba(255,255,255,0.65)';
+    targetCtx.beginPath();
+    targetCtx.ellipse(-r * 0.34, -r * 0.36, r * 0.26, r * 0.15, -0.6, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Cute face
+    const eyeY = r * 0.06;
+    const eyeX = r * 0.32;
+    targetCtx.fillStyle = '#3d2c2e';
+    targetCtx.beginPath();
+    targetCtx.arc(-eyeX, eyeY, Math.max(1.4, r * 0.11), 0, Math.PI * 2);
+    targetCtx.arc(eyeX, eyeY, Math.max(1.4, r * 0.11), 0, Math.PI * 2);
+    targetCtx.fill();
+
+    // Smile
+    targetCtx.strokeStyle = '#3d2c2e';
+    targetCtx.lineWidth = Math.max(1.2, r * 0.075);
+    targetCtx.lineCap = 'round';
+    targetCtx.beginPath();
+    if (colorIdx === 4) {
+      targetCtx.arc(0, eyeY + r * 0.12, r * 0.22, 0.15, Math.PI - 0.15);
+    } else {
+      targetCtx.arc(0, eyeY + r * 0.06, r * 0.14, 0.2, Math.PI - 0.2);
+    }
+    targetCtx.stroke();
+
+    // Cheeks
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    targetCtx.beginPath();
+    targetCtx.ellipse(-eyeX * 1.35, eyeY + r * 0.22, r * 0.13, r * 0.08, 0, 0, Math.PI * 2);
+    targetCtx.ellipse(eyeX * 1.35, eyeY + r * 0.22, r * 0.13, r * 0.08, 0, 0, Math.PI * 2);
+    targetCtx.fill();
+
+    targetCtx.restore();
+  }
+
+  function drawNext() {
+    nctx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+    if (!nextPair) return;
+    drawJelly(0, nctx, 8, 4, 44, nextPair.sat, 1, 0);
+    drawJelly(0, nctx, 8, 52, 44, nextPair.pivot, 1, 0);
+  }
+
+  function render() {
+    const W = COLS * cellSize;
+    const H = ROWS * cellSize;
+    ctx.save();
+
+    if (shake > 0.1) {
+      ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+    }
+
+    // Subtle gingham cells background
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#fffdf8' : '#fff5e9';
+        ctx.fillRect(c * cellSize, r * cellSize, cellSize, cellSize);
+      }
+    }
+
+    // Fever warm glow border inside board
+    if (feverTimer > 0) {
+      ctx.fillStyle = `rgba(255, 210, 63, ${0.12 + 0.06 * Math.sin(time * 8)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Danger marker on spawn cell (col 2, row 0)
+    const sx = SPAWN_COL * cellSize;
+    ctx.strokeStyle = 'rgba(232, 72, 85, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(sx + 4, 4, cellSize - 8, cellSize - 8);
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(232, 72, 85, 0.45)';
+    ctx.font = `900 ${Math.floor(cellSize * 0.34)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✕', sx + cellSize / 2, cellSize / 2 + 1);
+
+    // Pop flashes
+    for (const pf of popFlash) {
+      const a = Math.max(0, pf.t / 0.22);
+      ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.9})`;
+      ctx.beginPath();
+      ctx.arc((pf.c + 0.5) * cellSize, (pf.r + 0.5) * cellSize, cellSize * (0.35 + (1 - a) * 0.25), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Draw locked jellies with gentle idle wobble
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const val = grid[r][c];
+        if (val !== -1) {
+          const wob = Math.sin(time * 3.2 + c * 0.7 + r * 0.5) * 0.025;
+          drawJelly(c, ctx, c * cellSize, r * cellSize, cellSize, val, 1, wob);
+        }
+      }
+    }
+
+    // Draw ghost drop preview for active pair
+    if (mode === 'falling' && active) {
+      let gr = active.r;
+      while (canPlace(active.c, gr + 1, active.rot)) gr++;
+      const off = ROT_OFF[active.rot];
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      drawJelly(0, ctx, active.c * cellSize, gr * cellSize, cellSize, active.pivot, 1, 0);
+      if (gr + off.dr >= 0) {
+        drawJelly(0, ctx, (active.c + off.dc) * cellSize, (gr + off.dr) * cellSize, cellSize, active.sat, 1, 0);
+      }
+      ctx.restore();
+
+      // Active pair
+      drawJelly(0, ctx, active.c * cellSize, active.r * cellSize, cellSize, active.pivot, 1, 0);
+      if (active.r + off.dr >= -0.6) {
+        drawJelly(0, ctx, (active.c + off.dc) * cellSize, (active.r + off.dr) * cellSize, cellSize, active.sat, 1, 0);
+      }
+    }
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    for (const f of floaters) {
+      ctx.globalAlpha = Math.min(1, f.life * 1.6);
+      ctx.font = `900 ${f.size}px -apple-system, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  let lastTs = 0;
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    lastTs = ts;
+    time += dt;
+
+    if (shake > 0) shake = Math.max(0, shake - dt * 24);
+    if (feverTimer > 0 && mode !== 'over' && mode !== 'idle') {
+      feverTimer = Math.max(0, feverTimer - dt);
+      if (feverTimer === 0) feverGauge = 0;
+      updateHUD();
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.vy += 320 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.life -= dt;
+      f.y -= 36 * dt;
+      if (f.life <= 0) floaters.splice(i, 1);
+    }
+    for (let i = popFlash.length - 1; i >= 0; i--) {
+      popFlash[i].t -= dt;
+      if (popFlash[i].t <= 0) popFlash.splice(i, 1);
+    }
+
+    if (mode === 'falling' && active) {
+      fallAcc += dt;
+      const interval = fallInterval();
+      if (fallAcc >= interval) {
+        fallAcc = 0;
+        if (canPlace(active.c, active.r + 1, active.rot)) {
+          active.r++;
+          if (softDrop) {
+            score += feverTimer > 0 ? 2 : 1;
+            updateHUD();
+          }
+        } else {
+          lockActive();
+        }
+      }
+    } else if (mode === 'resolving') {
+      resolveTimer -= dt;
+      if (resolveTimer <= 0) {
+        applyGravity();
+        resolveStep();
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // Events
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+  soundBtn.addEventListener('click', () => {
+    muted = !muted;
+    soundBtn.textContent = muted ? '🔇' : '🔊';
+  });
+
+  document.getElementById('btnLeft').addEventListener('click', () => { ensureAudio(); moveActive(-1); });
+  document.getElementById('btnRight').addEventListener('click', () => { ensureAudio(); moveActive(1); });
+  document.getElementById('btnRot').addEventListener('click', () => { ensureAudio(); rotateActive(); });
+  document.getElementById('btnDrop').addEventListener('click', () => { ensureAudio(); hardDrop(); });
+  const btnDown = document.getElementById('btnDown');
+  btnDown.addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); softDrop = true; });
+  window.addEventListener('pointerup', () => { softDrop = false; });
+  window.addEventListener('pointercancel', () => { softDrop = false; });
+
+  // Touch swipe on board
+  let touchStartX = 0, touchStartY = 0, touchMoved = false;
+  boardCanvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'falling') return;
+    ensureAudio();
+    touchStartX = e.clientX; touchStartY = e.clientY; touchMoved = false;
+  });
+  boardCanvas.addEventListener('pointermove', (e) => {
+    if (mode !== 'falling' || !touchStartX) return;
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    if (Math.abs(dx) > cellSize * 0.65) {
+      moveActive(dx > 0 ? 1 : -1);
+      touchStartX = e.clientX;
+      touchMoved = true;
+    } else if (dy > cellSize * 0.9) {
+      hardDrop();
+      touchStartX = 0;
+      touchMoved = true;
+    }
+  });
+  boardCanvas.addEventListener('pointerup', () => {
+    if (mode === 'falling' && !touchMoved && touchStartX) rotateActive();
+    touchStartX = 0;
+  });
+
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    if (mode === 'idle' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); startGame(); return;
+    }
+    if (mode === 'over' && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); startGame(); return;
+    }
+    if (mode !== 'falling') return;
+    ensureAudio();
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); moveActive(-1); }
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); moveActive(1); }
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'z' || e.key === 'Z' || e.key === 'x' || e.key === 'X') { e.preventDefault(); rotateActive(); }
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); softDrop = true; }
+    else if (e.key === ' ') { e.preventDefault(); hardDrop(); }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') softDrop = false;
+  });
+
+  window.addEventListener('resize', resizeBoard);
+  grid = makeGrid();
+  nextPair = createPair();
+  resizeBoard();
+  drawNext();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
